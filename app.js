@@ -1,6 +1,6 @@
 (() => {
   const KEY='wardMedicationManager.v1';
-  const APP_VERSION='1.1.0'; // change this every time you publish an update
+  const APP_VERSION='1.2.0'; // change this every time you publish an update
   const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
   const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);
   const today=()=>new Date().toLocaleDateString('en-CA');
@@ -18,6 +18,9 @@
   const oName=o=>o?.drugName||drug(o?.drugId)?.name||'Medication';
   const sortAdm=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
   const fmtDate=d=>d?new Date(d+'T00:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'Date not set';
+  const fmtTime=t=>{if(!t)return '';const m=String(t).match(/^(\d{1,2}):(\d{2})$/);if(!m)return t;let h=Number(m[1]),ampm=h>=12?'PM':'AM';h=h%12||12;return `${pad(h)}:${m[2]} ${ampm}`};
+  const to24=t=>{const m=String(t||'').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);if(!m)return '';let h=Number(m[1])%12;if(m[3].toUpperCase()==='PM')h+=12;return `${pad(h)}:${m[2]}`};
+  const localStamp=(date,time)=>new Date(`${date}T${time}:00`);
   const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:3});
   const dlg=id=>$('#'+id);
@@ -28,8 +31,7 @@
 
   function render(){
     const s=active();
-    $('#activeSessionName').textContent=s?.name||'No active ward session';
-    $('#activeSessionMeta').textContent=s?`${s.ward||'Ward not specified'} · ${beds().length} beds · ${s.start?fmtDate(s.start):'No start date'}`:'Create a session to get started.';
+    $('#bottomSessionName').textContent=s?.name||'Untitled';
     const aa=admins(),live=aa.filter(a=>a.status!=='Cancelled');
     $('#statScheduled').textContent=live.length;$('#statGiven').textContent=live.filter(a=>a.status==='Given').length;$('#statPending').textContent=live.filter(a=>a.status==='Pending').length;$('#statDocumented').textContent=live.filter(a=>a.documented).length;
     // Overview: pending doses first, Given doses greyed at the bottom
@@ -38,6 +40,7 @@
     const list=[...pend,...done];
     $('#nextList').className=list.length?'stack':'empty';
     $('#nextList').innerHTML=list.length?list.map(a=>adminCard(a,true)).join(''):'No administrations yet.';
+    const now=new Date(),soon=new Date(now.getTime()+120*60000);const due=live.filter(a=>a.status==='Pending').sort(sortAdm).filter(a=>{const at=localStamp(a.date,a.time);return at<=soon;});const overdue=due.filter(a=>localStamp(a.date,a.time)<now),upcoming=due.filter(a=>localStamp(a.date,a.time)>=now);const dueRows=[...overdue.map(a=>({a,label:'OVERDUE'})),...upcoming.map(a=>({a,label:'DUE SOON'}))];$('#dueList').className=dueRows.length?'stack':'stack empty';$('#dueList').innerHTML=dueRows.length?dueRows.map(({a,label})=>`<div class="item due-item"><div class="item-main"><div class="item-title">${escape(oName(db.orders.find(o=>o.id===a.orderId)))} · ${escape(db.orders.find(o=>o.id===a.orderId)?.dose??'')} ${escape(db.orders.find(o=>o.id===a.orderId)?.unit||'mg')}</div><div class="item-sub">${escape(bed(db.orders.find(o=>o.id===a.orderId)?.bedId)?.name||'Bed')} · ${fmtDate(a.date)} at ${fmtTime(a.time)}</div></div><span class="due-label ${label==='OVERDUE'?'overdue':''}">${label}</span></div>`).join(''):'No doses due within the next 2 hours.';
     // Pending documentation
     const pd=live.filter(a=>a.status==='Given'&&!a.documented).sort(sortAdm);
     $('#pendingBadge').textContent=pd.length;$('#pendingBadge').classList.toggle('zero',!pd.length);
@@ -62,7 +65,7 @@
     const checks=ov?`<label class="chk"><input type="checkbox" data-given="${a.id}" ${given?'checked':''}> Given</label><label class="chk"><input type="checkbox" data-doc="${a.id}" ${a.documented?'checked':''} ${given?'':'disabled'}> Documented</label>`:'';
     const mark=pd?`<button class="small-btn" data-mark-doc="${a.id}">Mark documented</button>`:'';
     const pill=ov||pd?'':`<span class="pill ${a.status.replace(' ',' .')}">${escape(a.status)}</span>`;
-    return `<div class="item${ov&&given?' done':''}"><div class="item-main"><div class="item-title">${escape(oName(o))} · ${escape(o?.dose??'')} ${escape(o?.unit||'mg')} ${o?.volume==null?'':`· ${num(o.volume)} mL`}</div><div class="item-sub">${escape(b?.name||'Bed')} · ${fmtDate(a.date)} at ${escape(a.time)} · ${escape(o?.route||'Route not set')}</div><div class="item-sub">${a.documented?'✓ Documented':'Not documented'}${a.notes?' · '+escape(a.notes):''}</div></div><div class="item-actions">${checks}${pill}${mark}<button class="small-btn" data-update-admin="${a.id}">Update</button></div></div>`;
+    return `<div class="item${ov&&given?' done':''}"><div class="item-main"><div class="item-title">${escape(oName(o))} · ${escape(o?.dose??'')} ${escape(o?.unit||'mg')} ${o?.volume==null?'':`· ${num(o.volume)} mL`}</div><div class="item-sub">${escape(b?.name||'Bed')} · ${fmtDate(a.date)} at ${escape(fmtTime(a.time))} · ${escape(o?.route||'Route not set')}</div><div class="item-sub">${a.documented?'✓ Documented':'Not documented'}${a.notes?' · '+escape(a.notes):''}</div></div><div class="item-actions">${checks}${pill}${mark}<button class="small-btn" data-update-admin="${a.id}">Update</button></div></div>`;
   }
 
   // One delegated handler for all dynamic buttons / checkboxes
@@ -86,13 +89,16 @@
   function setDocumented(id,v){const a=db.administrations.find(x=>x.id===id);if(!a)return;a.documented=v;a.documentedAt=v?(a.documentedAt||new Date().toISOString()):null;save();if(v)toast('Marked as documented')}
 
   // Sessions
-  $('#sessionBtn').onclick=openSessions;function openSessions(){renderSessions();dlg('sessionDialog').showModal()}
+  $('#sessionBtn')&&( $('#sessionBtn').onclick=openSessions );$('#bottomSessionBtn').onclick=openSessions;function openSessions(){renderSessions();dlg('sessionDialog').showModal()}
+  dlg('sessionDialog').addEventListener('click',e=>{if(e.target===dlg('sessionDialog'))dlg('sessionDialog').close()});
   function renderSessions(){$('#sessionList').innerHTML=db.sessions.length?db.sessions.map(s=>`<div class="item"><div class="item-main"><div class="item-title">${escape(s.name)} ${s.id===db.activeSessionId?'<span class="pill Given">Active</span>':''}</div><div class="item-sub">${escape(s.ward||'Ward not specified')} · ${db.beds.filter(b=>b.sessionId===s.id).length} beds</div></div><div class="item-actions"><button class="small-btn" data-switch-session="${s.id}">Open</button></div></div>`).join(''):'<div class="empty">No sessions created.</div>';$$('[data-switch-session]').forEach(b=>b.onclick=()=>{db.activeSessionId=b.dataset.switchSession;save();renderSessions();toast('Active session changed')})}
-  $('#sessionForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),s={id:uid(),name:f.get('name').trim(),ward:f.get('ward').trim(),start:f.get('start'),end:f.get('end'),planned:Number(f.get('planned')||0),notes:f.get('notes')};db.sessions.push(s);db.activeSessionId=s.id;save();e.target.reset();dlg('sessionDialog').close();toast('Ward session created')};
+  $('#sessionForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),s={id:uid(),name:f.get('name').trim()||'Untitled session',ward:f.get('ward').trim(),start:f.get('start'),end:f.get('end'),planned:Number(f.get('planned')||0),notes:f.get('notes')};db.sessions.push(s);db.activeSessionId=s.id;save();e.target.reset();dlg('sessionDialog').close();toast('Ward session created')};
 
+  $('#skipSessionBtn').onclick=()=>{const s={id:uid(),name:'Untitled session',ward:'',start:today(),end:'',planned:0,notes:''};db.sessions.push(s);db.activeSessionId=s.id;save();dlg('sessionDialog').close();toast('Untitled session started')};
   // Drug library (optional)
   $('#addDrugBtn').onclick=()=>openDrug();
   function openDrug(id){const f=$('#drugForm');f.reset();f.elements.id.value=id||'';const d=drug(id);if(d)for(const k of ['name','description','concentration','route','notes'])f.elements[k].value=d[k]??'';$('#drugDialogTitle').textContent=d?'Edit drug product':'Add drug product';dlg('drugDialog').showModal()}
+  ['drugDialog','orderDialog','adminDialog','backupDialog'].forEach(id=>dlg(id).addEventListener('click',e=>{if(e.target===dlg(id))dlg(id).close()}));
   $('#drugForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),id=f.get('id'),obj={name:f.get('name').trim(),description:f.get('description'),concentration:Number(f.get('concentration')),route:f.get('route'),notes:f.get('notes')};if(!(obj.concentration>0))return toast('Enter a valid concentration');const old=drug(id);if(old)Object.assign(old,obj);else db.drugs.push({id:uid(),...obj});save();dlg('drugDialog').close()};
 
   // Orders: step 1 = bed, step 2 = medication + schedule
@@ -115,7 +121,7 @@
     if(o){
       chosen.bedId=o.bedId;if(bed(o.bedId))x.bedId.value=o.bedId;
       x.drugName.value=oName(o);x.dose.value=o.dose;x.unit.value=o.unit;x.concentration.value=o.concentration||'';x.route.value=o.route||'';x.instructions.value=o.instructions||'';
-      const s=deriveSched(o);x.sDate.value=s.date;x.sTime.value=s.time;x.freq.value=s.freq;x.customHours.value=s.customHours;x.count.value=s.count;
+      const s=deriveSched(o);x.sDate.value=s.date;x.sTime.value=fmtTime(s.time);x.freq.value=s.freq;x.customHours.value=s.customHours;x.count.value=s.count;
     }else x.sDate.value=today();
     $('#orderDialogTitle').textContent=o?'Edit medication order':'Add medication order';
     setStep(o?2:1);updateVolume();updateSched();dlg('orderDialog').showModal();
@@ -132,13 +138,13 @@
 
   function updateVolume(){const x=F(),dose=Number(x.dose.value),c=Number(x.concentration.value);$('#volumePreview').textContent=dose>0&&c>0?`Calculated volume: ${num(toMg(dose,x.unit.value)/c)} mL · ${num(c)} mg/mL`:'Enter a dose and concentration to calculate volume.'}
   function calcDoses(){
-    const x=F(),d=x.sDate.value,t=x.sTime.value,n=Math.min(100,Math.max(0,parseInt(x.count.value)||0)),h=x.freq.value==='custom'?Number(x.customHours.value):Number(x.freq.value);
+    const x=F(),d=x.sDate.value,t=to24(x.sTime.value),n=Math.min(100,Math.max(0,parseInt(x.count.value)||0)),h=x.freq.value==='custom'?Number(x.customHours.value):Number(x.freq.value);
     if(!d||!t||!n||!(h>0))return [];const base=new Date(`${d}T${t}`);if(isNaN(base))return [];
     return Array.from({length:n},(_,i)=>{const z=new Date(base);z.setMinutes(z.getMinutes()+Math.round(h*60*i));return {date:`${z.getFullYear()}-${pad(z.getMonth()+1)}-${pad(z.getDate())}`,time:`${pad(z.getHours())}:${pad(z.getMinutes())}`}});
   }
   function updateSched(){
     $('#customWrap').hidden=F().freq.value!=='custom';const l=calcDoses();
-    $('#schedPreview').innerHTML=l.length?`<div class="muted small">${l.length} administration${l.length>1?'s':''} will be created:</div>`+l.map((a,i)=>`<div class="item"><div class="item-main"><div class="item-title">Dose ${i+1}</div><div class="item-sub">${fmtDate(a.date)} at ${a.time}</div></div></div>`).join(''):'<div class="muted small">Choose a start date, time, frequency and number of doses to preview the schedule.</div>';
+    $('#schedPreview').innerHTML=l.length?`<div class="muted small">${l.length} administration${l.length>1?'s':''} will be created:</div>`+l.map((a,i)=>`<div class="item"><div class="item-main"><div class="item-title">Dose ${i+1}</div><div class="item-sub">${fmtDate(a.date)} at ${fmtTime(a.time)}</div></div></div>`).join(''):'<div class="muted small">Choose a start date, time, frequency and number of doses to preview the schedule.</div>';
   }
   $('#orderForm').addEventListener('input',e=>{
     const n=e.target.name;
@@ -168,7 +174,7 @@
   };
 
   // Update administration dialog (for Not Given / Withheld / Cancelled, notes)
-  function openAdmin(id){const a=db.administrations.find(x=>x.id===id),o=db.orders.find(x=>x.id===a.orderId),b=bed(o.bedId),f=$('#adminForm');f.reset();f.elements.id.value=id;f.elements.status.value=a.status;f.elements.documented.value=String(!!a.documented);f.elements.notes.value=a.notes||'';$('#adminDetails').textContent=`${oName(o)} · ${b?.name||'Bed'} · ${fmtDate(a.date)} ${a.time}${o.volume==null?'':` · ${num(o.volume)} mL`}`;dlg('adminDialog').showModal()}
+  function openAdmin(id){const a=db.administrations.find(x=>x.id===id),o=db.orders.find(x=>x.id===a.orderId),b=bed(o.bedId),f=$('#adminForm');f.reset();f.elements.id.value=id;f.elements.status.value=a.status;f.elements.documented.value=String(!!a.documented);f.elements.notes.value=a.notes||'';$('#adminDetails').textContent=`${oName(o)} · ${b?.name||'Bed'} · ${fmtDate(a.date)} ${fmtTime(a.time)}${o.volume==null?'':` · ${num(o.volume)} mL`}`;dlg('adminDialog').showModal()}
   $('#adminForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),a=db.administrations.find(x=>x.id===f.get('id'));a.status=f.get('status');a.documented=f.get('documented')==='true';a.documentedAt=a.documented?(a.documentedAt||new Date().toISOString()):null;a.givenAt=a.status==='Given'?(a.givenAt||new Date().toISOString()):null;a.notes=f.get('notes');save();dlg('adminDialog').close();toast('Administration updated')};
 
   $('#scheduleDate').value='';$('#scheduleDate').onchange=render;$('#scheduleBed').onchange=render;$('#scheduleStatus').onchange=render;
@@ -177,5 +183,12 @@
   $('#clearBtn').onclick=()=>{if(confirm('Permanently delete all Ward Medication Manager data stored in this browser? Export a backup first if needed.')){db=empty();save();dlg('backupDialog').close();toast('Local data cleared')}};
   if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
   $('#appVersion').textContent=APP_VERSION;
-  render();if(!active()&&!db.sessions.length)setTimeout(openSessions,300);
+  const tickClock=()=>{const el=$('#dashboardClock');if(el)el.textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});};tickClock();setInterval(tickClock,1000);setInterval(render,60000);
+  // Theme follows device preference until the user explicitly toggles it.
+  const themeKey='medsTrackerTheme',pref=window.matchMedia('(prefers-color-scheme: dark)');function applyTheme(mode){document.documentElement.dataset.theme=mode;$('#themeToggle').textContent=mode==='dark'?'☀':'◐';$('#themeToggle').title=mode==='dark'?'Switch to light mode':'Switch to dark mode';}applyTheme(localStorage.getItem(themeKey)|| (pref.matches?'dark':'light'));$('#themeToggle').onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';localStorage.setItem(themeKey,next);applyTheme(next)};pref.addEventListener('change',e=>{if(!localStorage.getItem(themeKey))applyTheme(e.matches?'dark':'light')});
+  // Splash screen: brief brand reveal, then application.
+  const splash=$('#splash');setTimeout(()=>{splash?.classList.add('hide');setTimeout(()=>splash?.remove(),450)},1100);
+  // Avoid browser focus zoom on small devices and ensure fields relinquish focus on outside taps.
+  document.addEventListener('focusin',e=>{if(e.target.matches('input,select,textarea'))e.target.classList.add('input-focused')});document.addEventListener('focusout',e=>{if(e.target.matches('input,select,textarea'))e.target.classList.remove('input-focused')});document.addEventListener('pointerdown',e=>{const activeEl=document.activeElement;if(activeEl&&activeEl.matches('input,select,textarea')&&!e.target.closest('input,select,textarea'))activeEl.blur()},{passive:true});
+  render();if(!active()&&!db.sessions.length)setTimeout(openSessions,1400);
 })();

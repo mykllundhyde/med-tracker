@@ -1,6 +1,6 @@
 // Network-first service worker: always loads the newest files when online,
 // and falls back to the saved copy when offline.
-const CACHE = 'wmm-v2';
+const CACHE = 'wmm-v3';
 const CORE = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', e => {
