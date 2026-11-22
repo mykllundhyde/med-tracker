@@ -1,5 +1,6 @@
 (() => {
   const KEY='wardMedicationManager.v1';
+  const APP_VERSION='1.1.0'; // change this every time you publish an update
   const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
   const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);
   const today=()=>new Date().toLocaleDateString('en-CA');
@@ -174,6 +175,7 @@
   $('#backupBtn').onclick=()=>dlg('backupDialog').showModal();$('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`ward-medication-backup-${today()}.json`;a.click();URL.revokeObjectURL(a.href);toast('Backup exported')};
   $('#importFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const x=JSON.parse(await file.text());if(!Array.isArray(x.sessions)||!Array.isArray(x.orders)||!Array.isArray(x.administrations))throw Error();if(confirm('Restore this backup? It will replace the data currently stored in this browser.')){db=x;save();dlg('backupDialog').close();toast('Backup restored')}}catch{toast('That backup file is not valid')}e.target.value=''};
   $('#clearBtn').onclick=()=>{if(confirm('Permanently delete all Ward Medication Manager data stored in this browser? Export a backup first if needed.')){db=empty();save();dlg('backupDialog').close();toast('Local data cleared')}};
-  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
+  $('#appVersion').textContent=APP_VERSION;
   render();if(!active()&&!db.sessions.length)setTimeout(openSessions,300);
 })();
