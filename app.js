@@ -3,7 +3,7 @@
   const SEEDED_KEY='wardMedicationManager.seeded.v1';
   const LIB_NAME_KEY='wardMedicationManager.libraryName.v1';
   const DEFAULT_LIBRARY_NAME='nha-epu';
-  const APP_VERSION='1.5.0'; // change this every time you publish an update
+  const APP_VERSION='1.6.0'; // change this every time you publish an update
   const DEFAULT_DRUGS=[
     {id:'drug-phenytoin',name:'Phenytoin',description:'250 mg in 5 mL ampoule',concentration:50,concUnit:'mg/mL',route:'IV',notes:'Dilute in 0.9% NaCl only; slow IV'},
     {id:'drug-ceftriaxone',name:'Ceftriaxone',description:'1 g reconstituted to 10 mL',concentration:100,concUnit:'mg/mL',route:'IV',notes:''},
@@ -70,7 +70,7 @@
   const admins=()=>db.administrations.filter(x=>orders().some(o=>o.id===x.orderId));
   const drug=id=>db.drugs.find(x=>x.id===id), bed=id=>db.beds.find(x=>x.id===id);
   const oName=o=>o?.drugName||drug(o?.drugId)?.name||'Medication';
-  const bedTag=b=>`<span class="item-bed">${escape(b?.name||'Bed')}</span>`;
+  const bedTag=b=>`<span class="item-bed">${escape(b?.name||'Bed')}</span><span class="item-slash" aria-hidden="true">/</span>`;
   const sortAdm=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
   const fmtDate=d=>d?new Date(d+'T00:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'Date not set';
   const fmtTime=t=>{if(!t)return '';const m=String(t).match(/^(\d{1,2}):(\d{2})$/);if(!m)return t;let h=Number(m[1]),ampm=h>=12?'PM':'AM';h=h%12||12;return `${pad(h)}:${m[2]} ${ampm}`};
@@ -92,21 +92,19 @@
     $('#librarySourceBanner').textContent=librarySourceName;
     const aa=admins(),live=aa.filter(a=>a.status!=='Cancelled');
     $('#statScheduled').textContent=live.length;$('#statGiven').textContent=live.filter(a=>a.status==='Given').length;$('#statPending').textContent=live.filter(a=>a.status==='Pending').length;$('#statDocumented').textContent=live.filter(a=>a.documented).length;
-    // Overview: pending doses first, Given doses greyed at the bottom
-    const pend=live.filter(a=>a.status==='Pending').sort(sortAdm).slice(0,10);
-    const done=live.filter(a=>a.status==='Given').sort((a,b)=>sortAdm(b,a)).slice(0,5);
-    const list=[...pend,...done];
-    $('#nextList').className=list.length?'stack':'empty';
-    $('#nextList').innerHTML=list.length?list.map(a=>adminCard(a,true)).join(''):'No administrations yet.';
-    const now=new Date(),soon=new Date(now.getTime()+120*60000);const due=live.filter(a=>a.status==='Pending').sort(sortAdm).filter(a=>{const at=localStamp(a.date,a.time);return at<=soon;});const overdue=due.filter(a=>localStamp(a.date,a.time)<now),upcoming=due.filter(a=>localStamp(a.date,a.time)>=now);const dueRows=[...overdue.map(a=>({a,label:'OVERDUE'})),...upcoming.map(a=>({a,label:'DUE SOON'}))];$('#dueList').className=dueRows.length?'stack':'stack empty';$('#dueList').innerHTML=dueRows.length?dueRows.map(({a,label})=>{const ord=db.orders.find(o=>o.id===a.orderId);const bd=bed(ord?.bedId);return `<div class="item due-item"><div class="item-main"><div class="item-title"><span>${escape(oName(ord))} · ${escape(ord?.dose??'')} ${escape(ord?.unit||'mg')}</span>${bedTag(bd)}</div><div class="item-sub">${fmtDate(a.date)} at ${fmtTime(a.time)}</div></div><span class="due-label ${label==='OVERDUE'?'overdue':''}">${label}</span></div>`}).join(''):'No doses due within the next 2 hours.';
+    // Overview: only pending doses that are overdue or due within the next 2 hours
+    const now=new Date(),soon=new Date(now.getTime()+120*60000);
+    const dueRows=live.filter(a=>a.status==='Pending').sort(sortAdm).filter(a=>localStamp(a.date,a.time)<=soon);
+    $('#dueList').className=dueRows.length?'stack':'stack empty';
+    $('#dueList').innerHTML=dueRows.length?dueRows.map(a=>dueCard(a,now)).join(''):'No doses due within the next 2 hours.';
     // Pending documentation
     const pd=live.filter(a=>a.status==='Given'&&!a.documented).sort(sortAdm);
     $('#pendingBadge').textContent=pd.length;$('#pendingBadge').classList.toggle('zero',!pd.length);
     $('#pendingList').className=pd.length?'stack':'stack empty';
-    $('#pendingList').innerHTML=pd.length?pd.map(a=>adminCard(a,false,true)).join(''):'Nothing waiting for documentation.';
+    $('#pendingList').innerHTML=pd.length?pd.map(a=>adminCard(a,true)).join(''):'Nothing waiting for documentation.';
     // Orders
     $('#orderList').className=orders().length?'stack':'stack empty';
-    $('#orderList').innerHTML=orders().length?orders().map(o=>{const b=bed(o.bedId);return `<div class="item"><div class="item-main"><div class="item-title"><span>${escape(oName(o))} · ${escape(o.dose)} ${escape(o.unit)}</span>${bedTag(b)}</div><div class="item-sub">${escape(o.route||'Route not set')} · ${o.volume==null?'Volume unavailable':`${num(o.volume)} mL`} · ${escape(o.frequency||'')} · ${o.adminIds.length} administrations</div></div><div class="item-actions"><button class="small-btn" data-edit-order="${o.id}">Edit</button><button class="small-btn" data-delete-order="${o.id}">Delete</button></div></div>`}).join(''):'No medication orders yet.';
+    $('#orderList').innerHTML=orders().length?orders().map(o=>{const b=bed(o.bedId);return `<div class="item"><div class="item-main"><div class="item-title">${bedTag(b)}<span>${escape(oName(o))} · ${escape(o.dose)} ${escape(o.unit)}</span></div><div class="item-sub">${escape(o.route||'Route not set')} · ${o.volume==null?'Volume unavailable':`${num(o.volume)} mL`} · ${escape(o.frequency||'')} · ${o.adminIds.length} administrations</div></div><div class="item-actions"><button class="small-btn" data-edit-order="${o.id}">Edit</button><button class="small-btn" data-delete-order="${o.id}">Delete</button></div></div>`}).join(''):'No medication doses yet.';
     // Library
     $('#drugList').className=db.drugs.length?'stack':'stack empty';
     $('#drugList').innerHTML=db.drugs.length?db.drugs.map(d=>{const cu=d.concUnit||'mg/mL';return `<div class="item"><div class="item-main"><div class="item-title"><span>${escape(d.name)}</span></div><div class="item-sub">${escape(d.description||'No preparation description')} · ${num(d.concentration)} ${escape(cu)} ${d.route?'· '+escape(d.route):''}${d.notes?' · '+escape(d.notes):''}</div></div><div class="item-actions"><button class="small-btn" data-edit-drug="${d.id}">Edit</button><button class="small-btn" data-delete-drug="${d.id}">Delete</button></div></div>`}).join(''):'No products in the library.';
@@ -118,31 +116,36 @@
     $('#scheduleList').innerHTML=filtered.length?filtered.map(a=>adminCard(a)).join(''):'No administrations match these filters.';
   }
 
-  function adminCard(a,ov=false,pd=false){
-    const o=db.orders.find(x=>x.id===a.orderId),b=bed(o?.bedId),given=a.status==='Given';
-    const checks=ov?`<label class="chk"><input type="checkbox" data-given="${a.id}" ${given?'checked':''}> Given</label><label class="chk"><input type="checkbox" data-doc="${a.id}" ${a.documented?'checked':''} ${given?'':'disabled'}> Documented</label>`:'';
-    const mark=pd?`<button class="small-btn" data-mark-doc="${a.id}">Mark documented</button>`:'';
-    const pill=ov||pd?'':`<span class="pill ${a.status.replace(' ',' .')}">${escape(a.status)}</span>`;
-    return `<div class="item${ov&&given?' done':''}"><div class="item-main"><div class="item-title"><span>${escape(oName(o))} · ${escape(o?.dose??'')} ${escape(o?.unit||'mg')} ${o?.volume==null?'':`· ${num(o.volume)} mL`}</span>${bedTag(b)}</div><div class="item-sub">${fmtDate(a.date)} at ${escape(fmtTime(a.time))} · ${escape(o?.route||'Route not set')}</div><div class="item-sub">${a.documented?'✓ Documented':'Not documented'}${a.notes?' · '+escape(a.notes):''}</div></div><div class="item-actions">${checks}${pill}${mark}<button class="small-btn" data-update-admin="${a.id}">Update</button></div></div>`;
+  function relTime(ms){const m=Math.max(1,Math.round(Math.abs(ms)/60000));if(m<60)return `${m} min`;const h=Math.floor(m/60),r=m%60;return r?`${h} h ${r} min`:`${h} h`}
+  function dueCard(a,now){
+    const o=db.orders.find(x=>x.id===a.orderId),b=bed(o?.bedId),at=localStamp(a.date,a.time),late=at<now;
+    const rel=late?`<span class="overdue-text">Overdue by ${relTime(now-at)}</span>`:`<span>Due in ${relTime(at-now)}</span>`;
+    return `<div class="item due-item${late?' is-overdue':''}"><div class="item-main"><div class="item-title">${bedTag(b)}<span>${escape(oName(o))} · ${escape(o?.dose??'')} ${escape(o?.unit||'mg')}${o?.volume==null?'':` · ${num(o.volume)} mL`}</span></div><div class="item-sub">${fmtDate(a.date)} at ${escape(fmtTime(a.time))} · ${escape(o?.route||'Route not set')}</div><div class="item-sub">${rel}</div></div><div class="item-actions"><span class="due-label${late?' overdue':''}">${late?'OVERDUE':'DUE SOON'}</span><label class="chk"><input type="checkbox" data-given="${a.id}"> Given</label></div></div>`;
   }
 
+  function adminCard(a,pd=false){
+    const o=db.orders.find(x=>x.id===a.orderId),b=bed(o?.bedId);
+    const mark=pd?`<button class="small-btn" data-mark-doc="${a.id}">Mark documented</button>`:'';
+    const pill=pd?'':`<span class="pill ${a.status.replace(/\s+/g,'-')}">${escape(a.status)}</span>`;
+    return `<div class="item"><div class="item-main"><div class="item-title">${bedTag(b)}<span>${escape(oName(o))} · ${escape(o?.dose??'')} ${escape(o?.unit||'mg')} ${o?.volume==null?'':`· ${num(o.volume)} mL`}</span></div><div class="item-sub">${fmtDate(a.date)} at ${escape(fmtTime(a.time))} · ${escape(o?.route||'Route not set')}</div><div class="item-sub">${a.documented?'✓ Documented':'Not documented'}${a.notes?' · '+escape(a.notes):''}</div></div><div class="item-actions">${pill}${mark}<button class="small-btn" data-update-admin="${a.id}">Update</button></div></div>`;
+  }
+
+  // Close (x) and Cancel buttons always exit a dialog, even when required fields are empty
+  document.addEventListener('click',e=>{const c=e.target.closest('dialog .close,[data-cancel-dialog]');if(c){e.preventDefault();c.closest('dialog').close()}});
   // One delegated handler for all dynamic buttons / checkboxes
   document.addEventListener('click',e=>{
     const t=e.target.closest('[data-edit-drug],[data-delete-drug],[data-edit-order],[data-delete-order],[data-update-admin],[data-mark-doc]');if(!t)return;const d=t.dataset;
     if(d.editDrug)openDrug(d.editDrug);
-    else if(d.deleteDrug){if(confirm('Delete this product from the library? Existing orders keep their saved name and concentration.')){db.drugs=db.drugs.filter(x=>x.id!==d.deleteDrug);save()}}
+    else if(d.deleteDrug){if(confirm('Delete this product from the library? Existing doses keep their saved name and concentration.')){db.drugs=db.drugs.filter(x=>x.id!==d.deleteDrug);save()}}
     else if(d.editOrder)openOrder(d.editOrder);
-    else if(d.deleteOrder){if(confirm('Delete this order and all its administration records?')){db.orders=db.orders.filter(x=>x.id!==d.deleteOrder);db.administrations=db.administrations.filter(x=>x.orderId!==d.deleteOrder);save()}}
+    else if(d.deleteOrder){if(confirm('Delete this dose and all its administration records?')){db.orders=db.orders.filter(x=>x.id!==d.deleteOrder);db.administrations=db.administrations.filter(x=>x.orderId!==d.deleteOrder);save()}}
     else if(d.updateAdmin)openAdmin(d.updateAdmin);
     else if(d.markDoc)setDocumented(d.markDoc,true);
   });
   document.addEventListener('change',e=>{
-    const t=e.target,a=t.dataset&&db.administrations.find(x=>x.id===(t.dataset.given||t.dataset.doc));if(!a)return;
-    if(t.dataset.given){
-      if(t.checked){a.status='Given';a.givenAt=a.givenAt||new Date().toISOString()}
-      else{a.status='Pending';a.givenAt=null;a.documented=false;a.documentedAt=null}
-      save();
-    }else setDocumented(a.id,t.checked);
+    const t=e.target,a=t.dataset&&t.dataset.given&&db.administrations.find(x=>x.id===t.dataset.given);if(!a)return;
+    if(t.checked){a.status='Given';a.givenAt=a.givenAt||new Date().toISOString();save();toast('Marked as given · find it under Pending docs')}
+    else{a.status='Pending';a.givenAt=null;a.documented=false;a.documentedAt=null;save()}
   });
   function setDocumented(id,v){const a=db.administrations.find(x=>x.id===id);if(!a)return;a.documented=v;a.documentedAt=v?(a.documentedAt||new Date().toISOString()):null;save();if(v)toast('Marked as documented')}
 
@@ -329,13 +332,13 @@
     f.reset();x.id.value=id||'';chosen={bedId:'',newName:''};
     x.bedId.innerHTML=beds().map(b=>`<option value="${b.id}">${escape(b.name)}</option>`).join('');
     $('#bedPickLabel').hidden=!beds().length;
-    $('#drugOptions').innerHTML=db.drugs.map(d=>`<option value="${escape(d.name)}"></option>`).join('');
+    closeSuggest();
     if(o){
       chosen.bedId=o.bedId;if(bed(o.bedId))x.bedId.value=o.bedId;
       x.drugName.value=oName(o);x.dose.value=o.dose;x.unit.value=o.unit;x.concentration.value=o.concentration||'';x.route.value=o.route||'';x.instructions.value=o.instructions||'';
       const s=deriveSched(o);x.sDate.value=s.date;setOrderTimeWheel(fmtTime(s.time)||'08:00 AM');x.freq.value=s.freq;x.customHours.value=s.customHours;x.count.value=s.count;
     }else{x.sDate.value=today();setOrderTimeWheel('08:00 AM')}
-    $('#orderDialogTitle').textContent=o?'Edit medication order':'Add medication order';
+    $('#orderDialogTitle').textContent=o?'Edit medication dose':'Add medication dose';
     setStep(o?2:1);updateVolume();updateSched();dlg('orderDialog').showModal();
   }
   $('#bedNext').onclick=()=>{
@@ -347,6 +350,36 @@
   };
   $('#changeBed').onclick=()=>setStep(1);
   $('#orderForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('#stepBed').hidden&&e.target.tagName!=='TEXTAREA'){e.preventDefault();$('#bedNext').click()}});
+
+  // Drug-name autocomplete: suggestions come from the active drug library
+  const sug=$('#drugSuggest'),nameInput=$('#orderForm').elements.drugName;let sugIdx=-1;
+  const sugItems=()=>[...sug.querySelectorAll('.suggest-item')];
+  function closeSuggest(){sug.hidden=true;sugIdx=-1;nameInput.setAttribute('aria-expanded','false')}
+  function fillFromDrug(m){const x=F();x.concentration.value=m.concentration;if(m.defaultUnit)x.unit.value=m.defaultUnit;if(!x.route.value)x.route.value=m.route||'';updateVolume()}
+  function pickDrug(id){const m=drug(id);if(!m)return;const x=F();x.drugName.value=m.name;if(!m.defaultUnit&&x.unit.value==='MU')x.unit.value='mg';fillFromDrug(m);closeSuggest()}
+  function renderSuggest(){
+    const q=nameInput.value.trim().toLowerCase(),lib=escape(librarySourceName);
+    const hits=db.drugs.filter(d=>!q||d.name.toLowerCase().includes(q)).sort((a,b)=>{const pa=a.name.toLowerCase().startsWith(q),pb=b.name.toLowerCase().startsWith(q);return pa===pb?a.name.localeCompare(b.name):pa?-1:1});
+    sug.innerHTML=hits.length
+      ?`<div class="suggest-head">From ${lib} · ${hits.length} ${hits.length===1?'match':'matches'}</div>`+hits.map(d=>`<div class="suggest-item" role="option" aria-selected="false" data-id="${escape(d.id)}"><span class="suggest-name">${escape(d.name)}</span><span class="suggest-meta">${escape(d.description||'')}${d.description?' · ':''}${num(d.concentration)} ${escape(d.concUnit||'mg/mL')}</span></div>`).join('')
+      :`<div class="suggest-empty">${q?`No match in ${lib}. “${escape(nameInput.value.trim())}” will be used as a custom drug.`:`${lib} has no products yet.`}</div>`;
+    sugIdx=-1;sug.hidden=false;nameInput.setAttribute('aria-expanded','true');
+  }
+  sug.addEventListener('mousedown',e=>e.preventDefault());
+  sug.addEventListener('click',e=>{const it=e.target.closest('.suggest-item');if(it)pickDrug(it.dataset.id)});
+  nameInput.addEventListener('focus',renderSuggest);
+  nameInput.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      e.preventDefault();if(sug.hidden)renderSuggest();
+      const its=sugItems();if(!its.length)return;
+      sugIdx=e.key==='ArrowDown'?(sugIdx+1)%its.length:(sugIdx<=0?its.length-1:sugIdx-1);
+      its.forEach((el,i)=>{el.classList.toggle('active',i===sugIdx);el.setAttribute('aria-selected',String(i===sugIdx))});
+      its[sugIdx].scrollIntoView({block:'nearest'});
+    }else if(e.key==='Enter'&&!sug.hidden&&sugIdx>=0){e.preventDefault();pickDrug(sugItems()[sugIdx].dataset.id)}
+    else if(e.key==='Escape'&&!sug.hidden){e.preventDefault();e.stopPropagation();closeSuggest()}
+    else if(e.key==='Tab')closeSuggest();
+  });
+  document.addEventListener('pointerdown',e=>{if(!sug.hidden&&!e.target.closest('.ac-wrap'))closeSuggest()});
 
   function updateVolume(){
     const x=F(),dose=Number(x.dose.value),c=Number(x.concentration.value);
@@ -370,14 +403,9 @@
     if(['sDate','sTime','freq','customHours','count'].includes(n))updateSched();
     if(['dose','unit','concentration'].includes(n))updateVolume();
     if(n==='drugName'){
+      renderSuggest();
       const m=db.drugs.find(d=>d.name.toLowerCase()===e.target.value.trim().toLowerCase());
-      if(m){
-        const x=F();
-        x.concentration.value=m.concentration;
-        if(m.defaultUnit)x.unit.value=m.defaultUnit;
-        if(!x.route.value)x.route.value=m.route||'';
-        updateVolume();
-      }
+      if(m)fillFromDrug(m);
     }
   });
 
@@ -398,11 +426,11 @@
     const h=x.freq.value==='custom'?Number(x.customHours.value):Number(x.freq.value);
     Object.assign(o,{bedId,drugId,drugName:name,dose,unit,route:x.route.value,instructions:x.instructions.value,concentration:c,volume:c?toDoseBase(dose,unit)/c:null,frequency:x.freq.value==='custom'?`Every ${h} h`:`${h}-hourly`,start:doses[0].date,end:doses[doses.length-1].date,sched:{date:x.sDate.value,time:x.sTime.value,freq:x.freq.value,customHours:Number(x.customHours.value)||24,count:doses.length}});
     doses.forEach(a=>{const p=prevAdmins.find(q=>q.date===a.date&&q.time===a.time),n={id:p?.id||uid(),orderId:o.id,date:a.date,time:a.time,status:p?.status||'Pending',documented:p?.documented||false,documentedAt:p?.documentedAt||null,givenAt:p?.givenAt||null,notes:p?.notes||''};db.administrations.push(n);o.adminIds.push(n.id)});
-    save();dlg('orderDialog').close();toast('Medication order saved');
+    save();dlg('orderDialog').close();toast('Medication dose saved');
   };
 
   // Update administration dialog (for Not Given / Withheld / Cancelled, notes)
-  function openAdmin(id){const a=db.administrations.find(x=>x.id===id),o=db.orders.find(x=>x.id===a.orderId),b=bed(o.bedId),f=$('#adminForm');f.reset();f.elements.id.value=id;f.elements.status.value=a.status;f.elements.documented.value=String(!!a.documented);f.elements.notes.value=a.notes||'';$('#adminDetails').textContent=`${oName(o)} · ${b?.name||'Bed'} · ${fmtDate(a.date)} ${fmtTime(a.time)}${o.volume==null?'':` · ${num(o.volume)} mL`}`;dlg('adminDialog').showModal()}
+  function openAdmin(id){const a=db.administrations.find(x=>x.id===id),o=db.orders.find(x=>x.id===a.orderId),b=bed(o.bedId),f=$('#adminForm');f.reset();f.elements.id.value=id;f.elements.status.value=a.status;f.elements.documented.value=String(!!a.documented);f.elements.notes.value=a.notes||'';$('#adminDetails').textContent=`${b?.name||'Bed'} / ${oName(o)} · ${fmtDate(a.date)} ${fmtTime(a.time)}${o.volume==null?'':` · ${num(o.volume)} mL`}`;dlg('adminDialog').showModal()}
   $('#adminForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),a=db.administrations.find(x=>x.id===f.get('id'));a.status=f.get('status');a.documented=f.get('documented')==='true';a.documentedAt=a.documented?(a.documentedAt||new Date().toISOString()):null;a.givenAt=a.status==='Given'?(a.givenAt||new Date().toISOString()):null;a.notes=f.get('notes');save();dlg('adminDialog').close();toast('Administration updated')};
 
   $('#scheduleDate').value='';$('#scheduleDate').onchange=render;$('#scheduleBed').onchange=render;$('#scheduleStatus').onchange=render;
@@ -413,7 +441,7 @@
   $('#appVersion').textContent=APP_VERSION;
   const tickClock=()=>{const el=$('#dashboardClock');if(el)el.textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:true});};tickClock();setInterval(tickClock,1000);setInterval(render,60000);
   // Theme follows device preference until the user explicitly toggles it.
-  const themeKey='medsTrackerTheme',pref=window.matchMedia('(prefers-color-scheme: dark)');function applyTheme(mode){document.documentElement.dataset.theme=mode;$('#themeToggle').textContent=mode==='dark'?'☀':'◐';$('#themeToggle').title=mode==='dark'?'Switch to light mode':'Switch to dark mode';}applyTheme(localStorage.getItem(themeKey)|| (pref.matches?'dark':'light'));$('#themeToggle').onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';localStorage.setItem(themeKey,next);applyTheme(next)};pref.addEventListener('change',e=>{if(!localStorage.getItem(themeKey))applyTheme(e.matches?'dark':'light')});
+  const themeKey='medsTrackerTheme',pref=window.matchMedia('(prefers-color-scheme: dark)');function applyTheme(mode){document.documentElement.dataset.theme=mode;document.querySelector('meta[name="theme-color"]')?.setAttribute('content',mode==='dark'?'#010409':'#f6f8fa');$('#themeToggle').textContent=mode==='dark'?'☀':'◐';$('#themeToggle').title=mode==='dark'?'Switch to light mode':'Switch to dark mode';}applyTheme(localStorage.getItem(themeKey)|| (pref.matches?'dark':'light'));$('#themeToggle').onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';localStorage.setItem(themeKey,next);applyTheme(next)};pref.addEventListener('change',e=>{if(!localStorage.getItem(themeKey))applyTheme(e.matches?'dark':'light')});
   // Splash screen (1.5s cycle) followed by the session selection screen.
   const splash=$('#splash');
   setTimeout(()=>{
@@ -424,6 +452,6 @@
     },420);
   },1500);
   // Avoid browser focus zoom on small devices and ensure fields relinquish focus on outside taps.
-  document.addEventListener('focusin',e=>{if(e.target.matches('input,select,textarea'))e.target.classList.add('input-focused')});document.addEventListener('focusout',e=>{if(e.target.matches('input,select,textarea'))e.target.classList.remove('input-focused')});document.addEventListener('pointerdown',e=>{const activeEl=document.activeElement;if(activeEl&&activeEl.matches('input,select,textarea')&&!e.target.closest('input,select,textarea'))activeEl.blur()},{passive:true});
+  document.addEventListener('focusin',e=>{if(e.target.matches('input,select,textarea'))e.target.classList.add('input-focused')});document.addEventListener('focusout',e=>{if(e.target.matches('input,select,textarea'))e.target.classList.remove('input-focused')});document.addEventListener('pointerdown',e=>{const activeEl=document.activeElement;if(activeEl&&activeEl.matches('input,select,textarea')&&!e.target.closest('input,select,textarea,.suggest'))activeEl.blur()},{passive:true});
   render();
 })();

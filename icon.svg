@@ -1,1 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#102a43"/><path d="M27 12h10v15h15v10H37v15H27V37H12V27h15z" fill="#fff"/></svg>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 64 64">
+  <!-- Generator: Adobe Illustrator 29.8.1, SVG Export Plug-In . SVG Version: 2.1.1 Build 2)  -->
+  <defs>
+    <style>
+      .st0 {
+        fill: #3fb950;
+      }
+
+      .st1 {
+        fill: #0d1117;
+      }
+
+      .st2 {
+        fill: #f9a715;
+      }
+    </style>
+  </defs>
+  <rect class="st1" width="64" height="64" rx="15" ry="15"/>
+  <g>
+    <path class="st0" d="M37,6h10v11h11v10h-11v11h-10v-11h-11v-10h11V6Z"/>
+    <path class="st2" d="M31,43v15h-10v-15H6v-10s15,0,15,0h10"/>
+  </g>
+</svg>

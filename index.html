@@ -3,14 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#102a43" />
+  <meta name="theme-color" content="#f6f8fa" />
+  <script>try{var t=localStorage.getItem('medsTrackerTheme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='dark'?'#010409':'#f6f8fa'}catch(e){}</script>
   <meta name="description" content="A personal ward medication schedule and administration tracker." />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <title>Ward Medication Manager</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -50,18 +51,17 @@
       <button class="tab active" data-view="overview">Overview</button>
       <button class="tab" data-view="schedule">Schedule</button>
       <button class="tab" data-view="pending">Pending docs <span class="badge zero" id="pendingBadge">0</span></button>
-      <button class="tab" data-view="orders">Orders</button>
+      <button class="tab" data-view="orders">Doses</button>
       <button class="tab" data-view="library">Drug library</button>
     </nav>
     <section id="view-overview" class="view active">
-      <div class="section-head"><div><div class="eyebrow">AT A GLANCE</div><h2>Administration overview</h2></div><button class="btn btn-primary" id="newOrderBtn">＋ Add order</button></div>
+      <div class="section-head"><div><div class="eyebrow">AT A GLANCE</div><h2>Administration overview</h2></div><button class="btn btn-primary" id="newOrderBtn">＋ Add dose</button></div>
       <div class="stats"><article class="stat"><span>Scheduled</span><strong id="statScheduled">0</strong></article><article class="stat"><span>Given</span><strong id="statGiven">0</strong></article><article class="stat"><span>Pending</span><strong id="statPending">0</strong></article><article class="stat"><span>Documented</span><strong id="statDocumented">0</strong></article></div>
-      <div class="card"><div class="card-head"><div><h3>Next administrations</h3><p>Tick Given when administered, then Documented once charted.</p></div><div class="card-head-tools"><div class="clock" id="dashboardClock" aria-label="Current time">--:-- --</div><button class="text-btn" data-goto="schedule">View schedule →</button></div></div><div id="nextList" class="empty">No administrations yet.</div></div>
-      <div class="due-panel card"><div class="card-head"><div><h3>Due in the next 2 hours</h3><p>Upcoming doses and overdue administrations</p></div></div><div id="dueList" class="stack empty">Nothing due soon.</div></div>
-      <div class="notice"><strong>Clinical safety reminder</strong><p>This is an arithmetic and record-keeping aid, not an official medication chart or prescribing system. Verify every order, product label, concentration, reconstitution, route and administration instruction independently. Do not enter identifiable patient information.</p></div>
+      <div class="due-panel card"><div class="card-head"><div><h3>Due in the next 2 hours</h3><p>Overdue and upcoming doses. Tick Given when administered, then mark it documented under Pending docs.</p></div><div class="card-head-tools"><div class="clock" id="dashboardClock" aria-label="Current time">--:-- --</div><button class="text-btn" data-goto="schedule">View schedule →</button></div></div><div id="dueList" class="stack empty">Nothing due soon.</div></div>
+      <div class="notice"><strong>Clinical safety reminder</strong><p>This is an arithmetic and record-keeping aid, not an official medication chart or prescribing system. Verify every dose, product label, concentration, reconstitution, route and administration instruction independently. Do not enter identifiable patient information.</p></div>
     </section>
     <section id="view-schedule" class="view">
-      <div class="section-head"><div><div class="eyebrow">DOSE TRACKER</div><h2>Administration schedule</h2></div><button class="btn btn-primary" id="scheduleAddBtn">＋ Add order</button></div>
+      <div class="section-head"><div><div class="eyebrow">DOSE TRACKER</div><h2>Administration schedule</h2></div><button class="btn btn-primary" id="scheduleAddBtn">＋ Add dose</button></div>
       <div class="filters"><label>Date<input type="date" id="scheduleDate" /></label><label>Bed<select id="scheduleBed"><option value="">All beds</option></select></label><label>Status<select id="scheduleStatus"><option value="">All statuses</option><option>Pending</option><option>Given</option><option>Not Given</option><option>Withheld</option><option>Cancelled</option></select></label></div>
       <div id="scheduleList" class="stack empty">No administrations match these filters.</div>
     </section>
@@ -71,8 +71,8 @@
       <div id="pendingList" class="stack empty">Nothing waiting for documentation.</div>
     </section>
     <section id="view-orders" class="view">
-      <div class="section-head"><div><div class="eyebrow">PRESCRIBED ITEMS</div><h2>Medication orders</h2></div><button class="btn btn-primary" id="ordersAddBtn">＋ Add order</button></div>
-      <div id="orderList" class="stack empty">No medication orders yet.</div>
+      <div class="section-head"><div><div class="eyebrow">PRESCRIBED ITEMS</div><h2>Medication doses</h2></div><button class="btn btn-primary" id="ordersAddBtn">＋ Add dose</button></div>
+      <div id="orderList" class="stack empty">No medication doses yet.</div>
     </section>
     <section id="view-library" class="view">
       <div class="section-head">
@@ -82,27 +82,27 @@
           <button class="btn btn-primary" id="addDrugBtn">＋ Add product</button>
         </div>
       </div>
-      <div class="notice neutral"><strong>Active list: <span id="librarySourceBanner">nha-epu</span></strong><p>You can add any medication directly when creating an order, upload your own JSON drug list, or use the default <strong>nha-epu</strong> entries. Saved products autofill concentration (mg/mL or MU/mL); volume is dose ÷ concentration. Confirm preparation and concentration from the product label and local protocol.</p></div>
+      <div class="notice neutral"><strong>Active list: <span id="librarySourceBanner">nha-epu</span></strong><p>You can add any medication directly when adding a dose, upload your own JSON drug list, or use the default <strong>nha-epu</strong> entries. Saved products autofill concentration (mg/mL or MU/mL); volume is dose ÷ concentration. Confirm preparation and concentration from the product label and local protocol.</p></div>
       <div id="drugList" class="stack empty">No products in the library.</div>
     </section>
     <footer class="app-version">Ward Medication Manager · Version <span id="appVersion"></span></footer>
   </main>
-  <nav class="mobile-nav" aria-label="Mobile navigation"><button class="session-nav" id="bottomSessionBtn"><span>▣</span><small id="bottomSessionName">Session</small></button><button class="active" data-view="overview"><span>⌂</span>Home</button><button data-view="schedule"><span>◷</span>Schedule</button><button data-view="pending"><span>✎</span>Docs</button><button data-view="orders"><span>☷</span>Orders</button><button data-view="library"><span>＋</span>Drugs</button></nav>
-  <dialog id="sessionDialog"><form method="dialog" id="sessionForm"><div class="modal-head"><div><div class="eyebrow">WORKSPACE</div><h2>Ward sessions</h2></div><button class="close" value="cancel">×</button></div><div id="sessionList" class="stack"></div><hr><h3>Create a session</h3><label>Session name<input name="name" placeholder="e.g. Medical Ward – November" /></label><label>Ward name<input name="ward" placeholder="e.g. Medical Ward" /></label><div class="two"><label>Start date<input name="start" type="date" /></label><label>End date<input name="end" type="date" /></label></div><label>Planned number of beds<input name="planned" type="number" min="0" step="1" value="0" /></label><label>Notes<textarea name="notes" rows="2"></textarea></label><button class="btn btn-primary full" type="submit">Create session</button><button class="btn btn-outline full" id="skipSessionBtn" type="button">Continue in an untitled session</button></form></dialog>
-  <dialog id="drugDialog"><form method="dialog" id="drugForm"><div class="modal-head"><h2 id="drugDialogTitle">Add drug product</h2><button class="close" value="cancel">×</button></div><label>Drug name<input name="name" placeholder="e.g. Ceftriaxone" required /></label><label>Product / preparation description<input name="description" placeholder="e.g. 1 g reconstituted to 10 mL" /></label><label>Concentration (mg/mL or MU/mL)<input name="concentration" type="number" min="0.0001" step="any" required /></label><label>Default route<input name="route" placeholder="e.g. IV" /></label><label>Notes<input name="notes" /></label><input type="hidden" name="id" /><button class="btn btn-primary full" type="submit">Save product</button></form></dialog>
+  <nav class="mobile-nav" aria-label="Mobile navigation"><button class="session-nav" id="bottomSessionBtn"><span>▣</span><small id="bottomSessionName">Session</small></button><button class="active" data-view="overview"><span>⌂</span>Home</button><button data-view="schedule"><span>◷</span>Schedule</button><button data-view="pending"><span>✎</span>Docs</button><button data-view="orders"><span>☷</span>Doses</button><button data-view="library"><span>＋</span>Drugs</button></nav>
+  <dialog id="sessionDialog"><form method="dialog" id="sessionForm"><div class="modal-head"><div><div class="eyebrow">WORKSPACE</div><h2>Ward sessions</h2></div><button class="close" type="button" aria-label="Close">×</button></div><div id="sessionList" class="stack"></div><hr><h3>Create a session</h3><label>Session name<input name="name" placeholder="e.g. Medical Ward – November" /></label><label>Ward name<input name="ward" placeholder="e.g. Medical Ward" /></label><div class="two"><label>Start date<input name="start" type="date" /></label><label>End date<input name="end" type="date" /></label></div><label>Planned number of beds<input name="planned" type="number" min="0" step="1" value="0" /></label><label>Notes<textarea name="notes" rows="2"></textarea></label><button class="btn btn-primary full" type="submit">Create session</button><button class="btn btn-outline full" id="skipSessionBtn" type="button">Continue in an untitled session</button></form></dialog>
+  <dialog id="drugDialog"><form method="dialog" id="drugForm"><div class="modal-head"><h2 id="drugDialogTitle">Add drug product</h2><button class="close" type="button" aria-label="Close">×</button></div><label>Drug name<input name="name" placeholder="e.g. Ceftriaxone" required /></label><label>Product / preparation description<input name="description" placeholder="e.g. 1 g reconstituted to 10 mL" /></label><label>Concentration (mg/mL or MU/mL)<input name="concentration" type="number" min="0.0001" step="any" required /></label><label>Default route<input name="route" placeholder="e.g. IV" /></label><label>Notes<input name="notes" /></label><input type="hidden" name="id" /><button class="btn btn-primary full" type="submit">Save product</button><button class="btn btn-outline full" type="button" data-cancel-dialog>Cancel</button></form></dialog>
   <dialog id="orderDialog"><form method="dialog" id="orderForm">
-    <div class="modal-head"><div><div class="eyebrow">MEDICATION ORDER</div><h2 id="orderDialogTitle">Add medication order</h2></div><button class="close" value="cancel">×</button></div>
+    <div class="modal-head"><div><div class="eyebrow">MEDICATION DOSE</div><h2 id="orderDialogTitle">Add medication dose</h2></div><button class="close" type="button" aria-label="Close">×</button></div>
     <div id="stepBed">
       <div class="subhead">Step 1 · Bed</div>
       <label id="bedPickLabel">Select an existing bed<select name="bedId"></select></label>
       <label>Or create a new bed<input name="newBed" placeholder="e.g. Bed 01" autocomplete="off" /></label>
       <button class="btn btn-primary full" id="bedNext" type="button">Continue to medication →</button>
+      <button class="btn btn-outline full" type="button" data-cancel-dialog>Cancel</button>
     </div>
     <div id="stepMed" hidden>
       <div class="calc-preview"><span id="bedChosen"></span> <button type="button" class="small-btn" id="changeBed">Change bed</button></div>
       <div class="subhead">Step 2 · Medication</div>
-      <label>Drug name<input name="drugName" list="drugOptions" placeholder="Type any drug, or pick from library" autocomplete="off" required /></label>
-      <datalist id="drugOptions"></datalist>
+      <div class="ac-wrap"><label>Drug name<input name="drugName" placeholder="Type to search the drug library, or enter any drug" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="drugSuggest" required /></label><div class="suggest" id="drugSuggest" role="listbox" aria-label="Drug library suggestions" hidden></div></div>
       <div class="two"><label>Dose<input name="dose" type="number" min="0.0001" step="any" required /></label><label>Unit<select name="unit"><option>mg</option><option>mcg</option><option>g</option><option>MU</option></select></label></div>
       <label>Concentration (mg/mL or MU/mL, optional)<input name="concentration" type="number" min="0.0001" step="any" /></label>
       <div class="calc-preview" id="volumePreview">Enter a dose and concentration to calculate volume.</div>
@@ -128,11 +128,12 @@
       <div id="schedPreview" class="stack"></div>
       <label>Instructions / notes<textarea name="instructions" rows="2"></textarea></label>
       <input type="hidden" name="id" />
-      <button class="btn btn-primary full" type="submit">Save medication order</button>
+      <button class="btn btn-primary full" type="submit">Save medication dose</button>
+      <button class="btn btn-outline full" type="button" data-cancel-dialog>Cancel</button>
     </div>
   </form></dialog>
-  <dialog id="adminDialog"><form method="dialog" id="adminForm"><div class="modal-head"><h2>Update administration</h2><button class="close" value="cancel">×</button></div><div id="adminDetails" class="muted"></div><label>Status<select name="status"><option>Pending</option><option>Given</option><option>Not Given</option><option>Withheld</option><option>Cancelled</option></select></label><label><span>Documented separately</span><select name="documented"><option value="false">Not documented</option><option value="true">Documented</option></select></label><label>Notes / reason (optional)<textarea name="notes" rows="3"></textarea></label><input type="hidden" name="id" /><button class="btn btn-primary full" type="submit">Save update</button></form></dialog>
-  <dialog id="backupDialog"><form method="dialog" id="backupForm"><div class="modal-head"><h2>Backup & restore</h2><button class="close" value="cancel">×</button></div><p class="muted">Your records are stored in this browser on this device. Export a backup regularly. Clearing browser data or changing devices can remove access to local records.</p><button class="btn btn-primary full" id="exportBtn" type="button">Export backup (.json)</button><label class="file-label">Restore from backup<input type="file" id="importFile" accept="application/json,.json" /></label><button class="btn btn-danger full" id="clearBtn" type="button">Delete all local data</button></form></dialog>
+  <dialog id="adminDialog"><form method="dialog" id="adminForm"><div class="modal-head"><h2>Update administration</h2><button class="close" type="button" aria-label="Close">×</button></div><div id="adminDetails" class="muted"></div><label>Status<select name="status"><option>Pending</option><option>Given</option><option>Not Given</option><option>Withheld</option><option>Cancelled</option></select></label><label><span>Documented separately</span><select name="documented"><option value="false">Not documented</option><option value="true">Documented</option></select></label><label>Notes / reason (optional)<textarea name="notes" rows="3"></textarea></label><input type="hidden" name="id" /><button class="btn btn-primary full" type="submit">Save update</button></form></dialog>
+  <dialog id="backupDialog"><form method="dialog" id="backupForm"><div class="modal-head"><h2>Backup & restore</h2><button class="close" type="button" aria-label="Close">×</button></div><p class="muted">Your records are stored in this browser on this device. Export a backup regularly. Clearing browser data or changing devices can remove access to local records.</p><button class="btn btn-primary full" id="exportBtn" type="button">Export backup (.json)</button><label class="file-label">Restore from backup<input type="file" id="importFile" accept="application/json,.json" /></label><button class="btn btn-danger full" id="clearBtn" type="button">Delete all local data</button></form></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>
