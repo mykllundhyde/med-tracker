@@ -2,7 +2,7 @@
 
 A mobile-first, personal-use ward medication schedule and administration tracker. It is a static site (plain HTML, CSS and JavaScript, no build step) that works offline as an installable PWA.
 
-**Current version:** 1.7.0 (shown in the app footer and set by `APP_VERSION` in `app.js`).
+**Current version:** 1.7.0 
 
 ## Features
 
@@ -32,7 +32,7 @@ A mobile-first, personal-use ward medication schedule and administration tracker
 
 ### App behaviour
 - Bottom bar (mobile): Home, All Meds, Signed, New, Druglist, Session.
-- Light and dark themes follow the device setting, with a toggle at the top right. Colours follow GitHub's palette.
+- Light and dark themes follow the device setting, with a toggle at the top right.
 - Typography: Inter for body text, Geist for interface elements and Space Grotesk for headings. The loading screen keeps its Courier Prime wordmark.
 - Installable PWA with a **network-first service worker**: the newest files load when online, and the last saved copy is used offline. Google Fonts are cached for offline use.
 - JSON **backup and restore** from the top-right button.
@@ -59,19 +59,6 @@ Upload a JSON array, or an object with a `libraryName` and a `drugs` array:
 
 `name` and a `concentration` greater than 0 are required. Use `"concUnit": "MU/mL"` (and `"defaultUnit": "MU"`) for products dosed in million units. Uploading replaces the current library after confirmation.
 
-## Run locally
-
-Open `index.html` in a modern browser, or serve this folder with any static web server. For service worker and PWA support, use `localhost` or HTTPS.
-
-## Deploy
-
-There is no build step. Host the repository root on any static host (Cloudflare Pages, GitHub Pages, Netlify and similar): leave the build command empty and publish the root folder. This repository is deployed from GitHub, so pushing to the main branch publishes a new version.
-
-### Publishing an update
-1. Change `APP_VERSION` in `app.js` (for example `1.7.1`).
-2. If you changed the list of cached files in `sw.js`, bump the `CACHE` name there as well.
-3. Commit and push. Installed copies fetch the new files on the next online load, and the version number in the footer confirms which one is running.
-
 ## Data and privacy limitations
 
 Data is stored in the browser's `localStorage` on the current device. It is not synced between devices and there is no account authentication or server-side backup. Export JSON backups regularly. Do not store patient names, hospital numbers, dates of birth or other identifiable health information.
@@ -82,4 +69,4 @@ This is not an official medication chart, prescribing system or clinical decisio
 
 ## Next engineering milestone
 
-Move persistence from local storage to a secured backend (for example Supabase with authentication and access controls), add audit history and server-side validation, then complete testing before any clinical deployment.
+Move persistence from local storage to a secured backend 
