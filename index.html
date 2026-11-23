@@ -14,7 +14,33 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div id="splash" aria-label="Meds tracker loading"><div class="splash-name">Meds tracker</div></div>
+  <div id="splash" aria-label="Meds tracker loading" role="status">
+    <div class="splash-brand">
+      <div class="splash-row">
+        <span class="splash-word">Meds</span>
+        <span class="splash-dots" aria-hidden="true">
+          <span class="splash-dot"></span>
+          <span class="splash-dot"></span>
+          <span class="splash-dot"></span>
+        </span>
+      </div>
+      <div class="splash-word splash-subword">tracker</div>
+    </div>
+  </div>
+
+  <section id="sessionGate" class="session-gate" aria-label="Choose ward session" hidden>
+    <div class="session-gate-card">
+      <div class="eyebrow">SESSION SELECTION</div>
+      <h2>Choose a ward session</h2>
+      <p class="muted">Select an existing session to continue, or skip ahead into an untitled session.</p>
+      <div id="gateSessionList" class="stack"></div>
+      <div class="session-gate-actions">
+        <button class="btn btn-outline full" id="gateCreateBtn" type="button">＋ Create new session</button>
+        <button class="btn btn-primary full" id="gateSkipBtn" type="button">Skip &amp; continue in untitled session</button>
+      </div>
+    </div>
+  </section>
+
   <header class="topbar">
     <div><div class="eyebrow">PERSONAL WARD WORKSPACE</div><h1>Ward Medication Manager</h1></div>
     <div class="top-actions"><button class="btn btn-light desktop-session-btn" id="sessionBtn">Sessions</button><button class="icon-btn theme-toggle" id="themeToggle" aria-label="Toggle color theme" title="Toggle theme">◐</button><button class="icon-btn" id="backupBtn" aria-label="Backup and restore" title="Backup / restore">⇧</button></div>
@@ -30,7 +56,7 @@
     <section id="view-overview" class="view active">
       <div class="section-head"><div><div class="eyebrow">AT A GLANCE</div><h2>Administration overview</h2></div><button class="btn btn-primary" id="newOrderBtn">＋ Add order</button></div>
       <div class="stats"><article class="stat"><span>Scheduled</span><strong id="statScheduled">0</strong></article><article class="stat"><span>Given</span><strong id="statGiven">0</strong></article><article class="stat"><span>Pending</span><strong id="statPending">0</strong></article><article class="stat"><span>Documented</span><strong id="statDocumented">0</strong></article></div>
-      <div class="card"><div class="card-head"><div><h3>Next administrations</h3><p>Tick Given when administered, then Documented once charted.</p></div><div class="card-head-tools"><div class="clock" id="dashboardClock" aria-label="Current time">--:--</div><button class="text-btn" data-goto="schedule">View schedule →</button></div></div><div id="nextList" class="empty">No administrations yet.</div></div>
+      <div class="card"><div class="card-head"><div><h3>Next administrations</h3><p>Tick Given when administered, then Documented once charted.</p></div><div class="card-head-tools"><div class="clock" id="dashboardClock" aria-label="Current time">--:-- --</div><button class="text-btn" data-goto="schedule">View schedule →</button></div></div><div id="nextList" class="empty">No administrations yet.</div></div>
       <div class="due-panel card"><div class="card-head"><div><h3>Due in the next 2 hours</h3><p>Upcoming doses and overdue administrations</p></div></div><div id="dueList" class="stack empty">Nothing due soon.</div></div>
       <div class="notice"><strong>Clinical safety reminder</strong><p>This is an arithmetic and record-keeping aid, not an official medication chart or prescribing system. Verify every order, product label, concentration, reconstitution, route and administration instruction independently. Do not enter identifiable patient information.</p></div>
     </section>
@@ -49,15 +75,21 @@
       <div id="orderList" class="stack empty">No medication orders yet.</div>
     </section>
     <section id="view-library" class="view">
-      <div class="section-head"><div><div class="eyebrow">OPTIONAL SHORTCUTS</div><h2>Drug library</h2></div><button class="btn btn-primary" id="addDrugBtn">＋ Add product</button></div>
-      <div class="notice neutral"><strong>The library is optional</strong><p>You can add any medication directly when creating an order. Saved products just autofill the concentration (mg/mL). The volume shown is dose ÷ concentration. Confirm the preparation and concentration from the product label and local protocol.</p></div>
+      <div class="section-head">
+        <div><div class="eyebrow">LIBRARY · <span id="librarySourceLabel">nha-epu</span></div><h2>Drug library</h2></div>
+        <div class="library-actions">
+          <label class="btn btn-outline file-action-btn">Upload library (.json)<input type="file" id="uploadLibraryFile" accept="application/json,.json" hidden /></label>
+          <button class="btn btn-primary" id="addDrugBtn">＋ Add product</button>
+        </div>
+      </div>
+      <div class="notice neutral"><strong>Active list: <span id="librarySourceBanner">nha-epu</span></strong><p>You can add any medication directly when creating an order, upload your own JSON drug list, or use the default <strong>nha-epu</strong> entries. Saved products autofill concentration (mg/mL or MU/mL); volume is dose ÷ concentration. Confirm preparation and concentration from the product label and local protocol.</p></div>
       <div id="drugList" class="stack empty">No products in the library.</div>
     </section>
     <footer class="app-version">Ward Medication Manager · Version <span id="appVersion"></span></footer>
   </main>
   <nav class="mobile-nav" aria-label="Mobile navigation"><button class="session-nav" id="bottomSessionBtn"><span>▣</span><small id="bottomSessionName">Session</small></button><button class="active" data-view="overview"><span>⌂</span>Home</button><button data-view="schedule"><span>◷</span>Schedule</button><button data-view="pending"><span>✎</span>Docs</button><button data-view="orders"><span>☷</span>Orders</button><button data-view="library"><span>＋</span>Drugs</button></nav>
   <dialog id="sessionDialog"><form method="dialog" id="sessionForm"><div class="modal-head"><div><div class="eyebrow">WORKSPACE</div><h2>Ward sessions</h2></div><button class="close" value="cancel">×</button></div><div id="sessionList" class="stack"></div><hr><h3>Create a session</h3><label>Session name<input name="name" placeholder="e.g. Medical Ward – November" /></label><label>Ward name<input name="ward" placeholder="e.g. Medical Ward" /></label><div class="two"><label>Start date<input name="start" type="date" /></label><label>End date<input name="end" type="date" /></label></div><label>Planned number of beds<input name="planned" type="number" min="0" step="1" value="0" /></label><label>Notes<textarea name="notes" rows="2"></textarea></label><button class="btn btn-primary full" type="submit">Create session</button><button class="btn btn-outline full" id="skipSessionBtn" type="button">Continue in an untitled session</button></form></dialog>
-  <dialog id="drugDialog"><form method="dialog" id="drugForm"><div class="modal-head"><h2 id="drugDialogTitle">Add drug product</h2><button class="close" value="cancel">×</button></div><label>Drug name<input name="name" placeholder="e.g. Ceftriaxone" required /></label><label>Product / preparation description<input name="description" placeholder="e.g. 1 g reconstituted to 10 mL" /></label><label>Concentration (mg/mL)<input name="concentration" type="number" min="0.0001" step="any" required /></label><label>Default route<input name="route" placeholder="e.g. IV" /></label><label>Notes<input name="notes" /></label><input type="hidden" name="id" /><button class="btn btn-primary full" type="submit">Save product</button></form></dialog>
+  <dialog id="drugDialog"><form method="dialog" id="drugForm"><div class="modal-head"><h2 id="drugDialogTitle">Add drug product</h2><button class="close" value="cancel">×</button></div><label>Drug name<input name="name" placeholder="e.g. Ceftriaxone" required /></label><label>Product / preparation description<input name="description" placeholder="e.g. 1 g reconstituted to 10 mL" /></label><label>Concentration (mg/mL or MU/mL)<input name="concentration" type="number" min="0.0001" step="any" required /></label><label>Default route<input name="route" placeholder="e.g. IV" /></label><label>Notes<input name="notes" /></label><input type="hidden" name="id" /><button class="btn btn-primary full" type="submit">Save product</button></form></dialog>
   <dialog id="orderDialog"><form method="dialog" id="orderForm">
     <div class="modal-head"><div><div class="eyebrow">MEDICATION ORDER</div><h2 id="orderDialogTitle">Add medication order</h2></div><button class="close" value="cancel">×</button></div>
     <div id="stepBed">
@@ -71,13 +103,26 @@
       <div class="subhead">Step 2 · Medication</div>
       <label>Drug name<input name="drugName" list="drugOptions" placeholder="Type any drug, or pick from library" autocomplete="off" required /></label>
       <datalist id="drugOptions"></datalist>
-      <div class="two"><label>Dose<input name="dose" type="number" min="0.0001" step="any" required /></label><label>Unit<select name="unit"><option>mg</option><option>mcg</option><option>g</option></select></label></div>
-      <label>Concentration (mg/mL, optional)<input name="concentration" type="number" min="0.0001" step="any" /></label>
+      <div class="two"><label>Dose<input name="dose" type="number" min="0.0001" step="any" required /></label><label>Unit<select name="unit"><option>mg</option><option>mcg</option><option>g</option><option>MU</option></select></label></div>
+      <label>Concentration (mg/mL or MU/mL, optional)<input name="concentration" type="number" min="0.0001" step="any" /></label>
       <div class="calc-preview" id="volumePreview">Enter a dose and concentration to calculate volume.</div>
       <label class="check"><input type="checkbox" name="saveDrug" /> Save this product to the drug library</label>
       <label>Route<input name="route" placeholder="e.g. IV" /></label>
       <div class="subhead">Schedule</div>
-      <div class="two"><label>First dose date<input name="sDate" type="date" required /></label><label>First dose time<input name="sTime" type="text" inputmode="text" placeholder="e.g. 08:30 PM" pattern="(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM|am|pm)" autocomplete="off" required /></label></div>
+      <div class="two">
+        <label>First dose date<input name="sDate" type="date" required /></label>
+        <div class="time-wheel-field">
+          <span class="field-label">First dose time</span>
+          <input type="hidden" name="sTime" value="08:00 AM" required />
+          <div class="time-wheel" id="orderTimeWheel" role="group" aria-label="First dose time picker">
+            <div class="time-wheel-highlight" aria-hidden="true"></div>
+            <div class="wheel-col" id="wheelHour" tabindex="0" role="listbox" aria-label="Hour"></div>
+            <div class="wheel-col" id="wheelMinute" tabindex="0" role="listbox" aria-label="Minute"></div>
+            <div class="wheel-col" id="wheelPeriod" tabindex="0" role="listbox" aria-label="AM or PM"></div>
+          </div>
+          <div class="time-wheel-readout" id="timeWheelReadout">Selected: 08:00 AM</div>
+        </div>
+      </div>
       <div class="two"><label>Frequency<select name="freq"><option value="12">12-hourly</option><option value="8">8-hourly</option><option value="6">6-hourly</option><option value="custom">Custom</option></select></label><label id="customWrap" hidden>Every (hours)<input name="customHours" type="number" min="0.5" step="any" value="24" /></label></div>
       <label>Number of doses<input name="count" type="number" min="1" max="100" step="1" value="3" required /></label>
       <div id="schedPreview" class="stack"></div>
