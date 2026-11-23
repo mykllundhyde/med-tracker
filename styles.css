@@ -255,19 +255,6 @@ button, input, select, textarea {
   gap: 14px;
 }
 
-.clock {
-  font-family: var(--font-ui);
-  font-size: 15px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-  border: 1px solid var(--border);
-  background: var(--canvas-subtle);
-  color: var(--fg);
-  border-radius: var(--radius);
-  padding: 6px 10px;
-  white-space: nowrap;
-}
 
 .due-panel {
   margin-top: 16px;
@@ -1094,16 +1081,67 @@ dialog form {
 }
 
 /* ---------- Time wheel ---------- */
+.time-wheel-field {
+  margin: 12px 0;
+}
+
 .time-wheel-field .field-label {
-  margin-top: 0;
-  margin-bottom: 6px;
+  margin: 0 0 6px;
+}
+
+.time-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--canvas);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.time-box:hover {
+  background: var(--canvas-subtle);
+}
+
+.time-box[aria-expanded="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-subtle);
+}
+
+.time-caret {
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+
+#timeWheelPanel {
+  margin-top: 6px;
+}
+
+.time-done {
+  width: 100%;
+  margin-top: 6px;
+}
+
+input.compact {
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: 14px;
 }
 
 .time-wheel {
   position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr 0.85fr;
-  height: 126px;
+  height: 104px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--canvas-subtle);
@@ -1116,7 +1154,7 @@ dialog form {
   left: 6px;
   right: 6px;
   top: 50%;
-  height: 38px;
+  height: 32px;
   transform: translateY(-50%);
   border-radius: var(--radius);
   background: var(--accent-subtle);
@@ -1131,7 +1169,7 @@ dialog form {
   overflow-y: auto;
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
-  padding: 44px 0;
+  padding: 36px 0;
   outline: none;
 }
 
@@ -1140,14 +1178,14 @@ dialog form {
 }
 
 .wheel-item {
-  height: 38px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
   scroll-snap-align: center;
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--fg-subtle);
   cursor: pointer;
@@ -1157,16 +1195,57 @@ dialog form {
 
 .wheel-item.selected {
   color: var(--fg);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   transform: scale(1.04);
 }
 
-.time-wheel-readout {
-  margin-top: 6px;
-  font-size: 12px;
+/* ---------- Header progress bars, clock tile, misc ---------- */
+.brand {
+  min-width: 0;
+}
+
+.progress-bars {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 7px;
+}
+
+.progress-bars span {
+  width: 22px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  transition: background-color 0.3s ease;
+}
+
+.progress-bars span.on {
+  background: var(--success);
+}
+
+.stat-clock strong {
+  font-size: 34px;
+  letter-spacing: -0.01em;
+}
+
+.ampm {
+  margin-left: 5px;
+  font-size: 0.42em;
   font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--fg-muted);
+}
+
+.subnav {
+  margin: -4px 0 12px;
+}
+
+.suggest-custom .suggest-name {
   color: var(--accent);
+}
+
+.mobile-nav .nav-new span {
+  color: var(--success);
 }
 
 /* ---------- Small screens ---------- */
@@ -1260,12 +1339,21 @@ dialog form {
     flex-direction: column;
     align-items: flex-end;
   }
-  .clock {
-    font-size: 13px;
-    padding: 5px 8px;
-  }
   .due-label {
     font-size: 9px;
+  }
+  .stat-clock strong {
+    font-size: 28px;
+  }
+  .progress-bars span {
+    width: 18px;
+  }
+  input.compact,
+  .time-box {
+    min-height: 38px;
+  }
+  .time-box {
+    font-size: 16px;
   }
   input, select, textarea {
     font-size: 16px !important;
