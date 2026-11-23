@@ -3,7 +3,7 @@
   const SEEDED_KEY='wardMedicationManager.seeded.v1';
   const LIB_NAME_KEY='wardMedicationManager.libraryName.v1';
   const DEFAULT_LIBRARY_NAME='nha-epu';
-  const APP_VERSION='1.7.0'; // change this every time you publish an update
+  const APP_VERSION='1.7.1'; // change this every time you publish an update
   const DEFAULT_DRUGS=[
     {id:'drug-phenytoin',name:'Phenytoin (IV infusion)',description:'250 mg in 5 mL ampoule',concentration:50,concUnit:'mg/mL',route:'IV',notes:'Dilute in 0.9% NaCl only; slow IV'},
     {id:'drug-ceftriaxone',name:'Ceftriaxone',description:'1 g reconstituted to 10 mL',concentration:100,concUnit:'mg/mL',route:'IV',notes:''},
@@ -93,6 +93,7 @@
     $('#librarySourceLabel').textContent=librarySourceName;
     $('#librarySourceBanner').textContent=librarySourceName;
     const aa=admins(),live=aa.filter(a=>a.status!=='Cancelled');
+    $('#startBanner').hidden=orders().length>0;
     $('#statGiven').textContent=live.filter(a=>a.status==='Given').length;$('#statPending').textContent=live.filter(a=>a.status==='Pending').length;$('#statDocumented').textContent=live.filter(a=>a.documented).length;
     // Header progress bars: 7 segments that fill as meds are marked Given
     const gv=live.filter(a=>a.status==='Given').length,tot=live.length;

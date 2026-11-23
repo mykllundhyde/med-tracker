@@ -55,8 +55,9 @@
       <button class="tab" data-view="library">Drug library</button>
     </nav>
     <section id="view-overview" class="view active">
-      <div class="section-head"><div><div class="eyebrow">AT A GLANCE</div><h2>Administration overview</h2></div><button class="btn btn-primary" id="newOrderBtn">＋ Add meds</button></div>
-      <div class="stats"><article class="stat stat-clock"><span id="clockDate">Now</span><strong id="dashboardClock" aria-label="Current time">--:--</strong></article><article class="stat"><span>Given</span><strong id="statGiven">0</strong></article><article class="stat"><span>Pending</span><strong id="statPending">0</strong></article><article class="stat"><span>Documented</span><strong id="statDocumented">0</strong></article></div>
+      <div class="section-head"><div><h2>Overview</h2></div><button class="btn btn-primary" id="newOrderBtn">＋ Add meds</button></div>
+      <div class="start-banner" id="startBanner" role="status" hidden>Click on “Add meds” to begin.</div>
+      <div class="stats"><article class="stat"><span>Pending</span><strong id="statPending">0</strong></article><article class="stat"><span>Given</span><strong id="statGiven">0</strong></article><article class="stat"><span>Documented</span><strong id="statDocumented">0</strong></article><article class="stat stat-clock"><span id="clockDate">Now</span><strong id="dashboardClock" aria-label="Current time">--:--</strong></article></div>
       <div class="due-panel card"><div class="card-head"><div><h3>Due in the next 2 hours</h3><p>Overdue and upcoming doses. Tick Given when administered, then mark it documented under Pending docs.</p></div><div class="card-head-tools"><button class="text-btn" data-goto="schedule">View all meds →</button></div></div><div id="dueList" class="stack empty">Nothing due soon.</div></div>
       <div class="notice"><strong>Clinical safety reminder</strong><p>This is an arithmetic and record-keeping aid, not an official medication chart or prescribing system. Verify each med, product label, concentration, reconstitution, route and administration instruction independently. Do not enter identifiable patient information.</p></div>
     </section>
