@@ -2,7 +2,7 @@
 
 A mobile-first, personal-use ward medication schedule and administration tracker. It is a static site (plain HTML, CSS and JavaScript, no build step) that works offline as an installable PWA.
 
-**Current version:** 1.7.0 
+**Current version:** 1.8.0 
 
 ## Features
 
@@ -10,7 +10,7 @@ A mobile-first, personal-use ward medication schedule and administration tracker
 - A **session chooser** appears after the loading screen. Pick a saved ward session, create a new one, or **Skip & continue in an untitled session**.
 - Switch sessions at any time from the bottom bar (mobile) or the **Sessions** button (desktop). Each session keeps its own beds, doses and schedule.
 
-### Adding a dose
+### Adding meds
 - Tap **＋ Add meds** (or **New** in the bottom bar). Step 1 selects an existing bed or creates a new one; step 2 captures the medication and schedule. There is no separate Beds page.
 - **Drug name autocomplete:** as you type, suggestions from the active drug library appear (name, preparation and concentration). Choose one with a tap or the arrow keys and Enter to autofill concentration, unit and route. If the typed drug is not in the library, the dropdown shows a single **Custom drug** option; pick it to keep the typed name and carry on. Custom drugs can optionally be saved to the library.
 - **Volume calculation:** dose (converted to mg, or MU) ÷ concentration (mg/mL or MU/mL), shown live.
@@ -37,27 +37,7 @@ A mobile-first, personal-use ward medication schedule and administration tracker
 - Installable PWA with a **network-first service worker**: the newest files load when online, and the last saved copy is used offline. Google Fonts are cached for offline use.
 - JSON **backup and restore** from the top-right button.
 
-## Drug library JSON format
 
-Upload a JSON array, or an object with a `libraryName` and a `drugs` array:
-
-```json
-{
-  "libraryName": "my-ward-list",
-  "drugs": [
-    {
-      "name": "Ceftriaxone",
-      "description": "1 g reconstituted to 10 mL",
-      "concentration": 100,
-      "concUnit": "mg/mL",
-      "route": "IV",
-      "notes": ""
-    }
-  ]
-}
-```
-
-`name` and a `concentration` greater than 0 are required. Use `"concUnit": "MU/mL"` (and `"defaultUnit": "MU"`) for products dosed in million units. Uploading replaces the current library after confirmation.
 
 ## Data and privacy limitations
 
