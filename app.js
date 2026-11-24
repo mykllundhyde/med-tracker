@@ -3,7 +3,7 @@
   const SEEDED_KEY='wardMedicationManager.seeded.v1';
   const LIB_NAME_KEY='wardMedicationManager.libraryName.v1';
   const DEFAULT_LIBRARY_NAME='nha-epu';
-  const APP_VERSION='1.7.1'; // change this every time you publish an update
+  const APP_VERSION='1.8.0'; // change this every time you publish an update
   const DEFAULT_DRUGS=[
     {id:'drug-phenytoin',name:'Phenytoin (IV infusion)',description:'250 mg in 5 mL ampoule',concentration:50,concUnit:'mg/mL',route:'IV',notes:'Dilute in 0.9% NaCl only; slow IV'},
     {id:'drug-ceftriaxone',name:'Ceftriaxone',description:'1 g reconstituted to 10 mL',concentration:100,concUnit:'mg/mL',route:'IV',notes:''},
@@ -18,7 +18,7 @@
     {id:'drug-amikacin',name:'Amikacin',description:'500 mg in 2 mL vial',concentration:250,concUnit:'mg/mL',route:'IV',notes:''},
     {id:'drug-unasyn',name:'Unasyn (Ampicillin / Sulbactam)',description:'1.5 g (1500 mg) in 10 mL',concentration:150,concUnit:'mg/mL',route:'IV',notes:''},
     {id:'drug-omeprazole',name:'Omeprazole',description:'40 mg reconstituted to 10 mL',concentration:4,concUnit:'mg/mL',route:'IV',notes:''},
-    {id:'drug-iv-pcm',name:'IV PCM',description:'300 mg in 2 mL ampoule',concentration:150,concUnit:'mg/mL',route:'IV',notes:''},
+    {id:'drug-iv-pcm',name:'IV Paracetamol',description:'300 mg in 2 mL ampoule',concentration:150,concUnit:'mg/mL',route:'IV',notes:''},
     {id:'drug-dexamethasone',name:'Dexamethasone',description:'4 mg in 1 mL ampoule',concentration:4,concUnit:'mg/mL',route:'IV',notes:''},
     {id:'drug-acyclovir',name:'Acyclovir',description:'500 mg reconstituted to 10 mL',concentration:50,concUnit:'mg/mL',route:'IV',notes:''},
     {id:'drug-meropenem',name:'Meropenem',description:'500 mg reconstituted to 10 mL',concentration:50,concUnit:'mg/mL',route:'IV',notes:''},
@@ -55,8 +55,13 @@
       setLibrarySourceName(DEFAULT_LIBRARY_NAME);
       localStorage.setItem(SEEDED_KEY,'1');
     }
-    const ph=Array.isArray(data.drugs)&&librarySourceName===DEFAULT_LIBRARY_NAME?data.drugs.find(d=>d.id==='drug-phenytoin'&&d.name==='Phenytoin'):null;
-    if(ph){ph.name='Phenytoin (IV infusion)';try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+    let renamed=false;
+    if(Array.isArray(data.drugs)&&librarySourceName===DEFAULT_LIBRARY_NAME){
+      for(const [id,from,to] of [['drug-phenytoin','Phenytoin','Phenytoin (IV infusion)'],['drug-iv-pcm','IV PCM','IV Paracetamol']]){
+        const d=data.drugs.find(x=>x.id===id&&x.name===from);if(d){d.name=to;renamed=true}
+      }
+    }
+    if(renamed){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
     return data;
   }
   function save(){
@@ -197,47 +202,87 @@
 
   // Drug library (nha-epu default + custom JSON upload)
   $('#addDrugBtn').onclick=()=>openDrug();
+  // Library import/export: a simple spreadsheet (.csv) is the main format; older JSON files still load
+  const LIB_HEAD=['Name','Concentration','Unit','Description','Route','Notes'];
+  const csvEsc=v=>{const t=String(v??'');return /[",;\r\n]/.test(t)?`"${t.replace(/"/g,'""')}"`:t};
+  const toCSV=rows=>'\uFEFF'+rows.map(r=>r.map(csvEsc).join(',')).join('\r\n')+'\r\n';
+  function downloadText(filename,text,type){const blob=new Blob([text],{type}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+  function parseDelimited(text){
+    text=text.replace(/^\uFEFF/,'');
+    const first=text.split(/\r?\n/).find(l=>l.trim())||'';
+    const cnt=ch=>first.split(ch).length-1;
+    const delim=cnt('\t')>0&&cnt('\t')>=cnt(',')&&cnt('\t')>=cnt(';')?'\t':cnt(';')>cnt(',')?';':',';
+    const rows=[];let row=[],cell='',q=false,line=1,start=1;
+    const endRow=()=>{row.push(cell);cell='';if(row.some(c=>c.trim()!==''))rows.push({cells:row,line:start});row=[]};
+    for(let i=0;i<text.length;i++){
+      const ch=text[i];
+      if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else{cell+=ch;if(ch==='\n')line++}}
+      else if(ch==='"'&&cell==='')q=true;
+      else if(ch===delim){row.push(cell);cell=''}
+      else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;endRow();line++;start=line}
+      else cell+=ch;
+    }
+    endRow();
+    if(!rows.length)return {items:[],skipped:[]};
+    const norm=x=>x.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+    const colOf=h=>{
+      const n=norm(h);
+      if(['name','drug','drug name','medication','medicine','product','product name'].includes(n))return 'name';
+      if(n.includes('unit'))return 'unit';
+      if(n.startsWith('conc')||n.startsWith('strength'))return 'concentration';
+      if(['description','preparation','presentation','details','product details'].includes(n))return 'description';
+      if(n==='route'||n==='route of administration')return 'route';
+      if(['notes','note','comments','comment','remarks'].includes(n))return 'notes';
+      return null;
+    };
+    const head=rows[0].cells.map(colOf),hasHeader=head.includes('name');
+    const cols=hasHeader?head:['name','concentration','unit','description','route','notes'];
+    const items=[],skipped=[];
+    for(const r of hasHeader?rows.slice(1):rows){
+      const v={};r.cells.forEach((c,i)=>{const k=cols[i];if(k&&v[k]===undefined)v[k]=c.trim()});
+      const m=String(v.concentration??'').replace(',','.').match(/\d*\.?\d+/),conc=m?Number(m[0]):NaN;
+      let u=String(v.unit||'').toLowerCase().replace(/\s+/g,'');
+      if(!u&&/[a-z]/i.test(v.concentration||''))u=String(v.concentration).toLowerCase().replace(/[\d.,\s]/g,'');
+      const unitOk=['','mg/ml','mg','mu/ml','mu'].includes(u),isMU=u.startsWith('mu');
+      if(!v.name||!(conc>0)||!unitOk){skipped.push(r.line);continue}
+      items.push({id:uid(),name:v.name,description:v.description||'',concentration:conc,concUnit:isMU?'MU/mL':'mg/mL',defaultUnit:isMU?'MU':undefined,route:v.route||'',notes:v.notes||''});
+    }
+    return {items,skipped};
+  }
   $('#uploadLibraryFile').onchange=async e=>{
     const file=e.target.files[0];
     if(!file)return;
     try{
-      const raw=JSON.parse(await file.text());
-      const items=Array.isArray(raw)?raw:Array.isArray(raw?.drugs)?raw.drugs:null;
-      if(!items)throw Error('Invalid format');
-      const cleaned=items
-        .map(d=>{
-          const name=String(d?.name||'').trim();
-          const concentration=Number(d?.concentration);
-          if(!name||!(concentration>0))return null;
-          const unitStr=String(d?.concUnit||d?.defaultUnit||'').toLowerCase();
-          const isMU=unitStr.includes('mu');
-          return {
-            id:String(d?.id||uid()),
-            name,
-            description:String(d?.description||'').trim(),
-            concentration,
-            concUnit:d?.concUnit||(isMU?'MU/mL':'mg/mL'),
-            defaultUnit:d?.defaultUnit||(isMU?'MU':undefined),
-            route:String(d?.route||'').trim(),
-            notes:String(d?.notes||'').trim()
-          };
-        })
-        .filter(Boolean);
-      if(!cleaned.length)throw Error('No valid drug entries');
-      const customTitle=typeof raw?.libraryName==='string'&&raw.libraryName.trim()
-        ?raw.libraryName.trim()
-        :file.name.replace(/\.json$/i,'').trim()||'Custom library';
-      if(confirm(`Load "${customTitle}" (${cleaned.length} products)? This will replace the current drug library list.`)){
-        db.drugs=cleaned;
-        setLibrarySourceName(customTitle);
+      const text=await file.text();let items=[],skipped=[],title='';
+      if(/^\s*[\[{]/.test(text)){
+        const raw=JSON.parse(text);
+        const arr=Array.isArray(raw)?raw:Array.isArray(raw?.drugs)?raw.drugs:null;
+        if(!arr)throw Error('Invalid format');
+        arr.forEach((d,i)=>{
+          const name=String(d?.name||'').trim(),concentration=Number(d?.concentration);
+          if(!name||!(concentration>0)){skipped.push(i+1);return}
+          const isMU=String(d?.concUnit||d?.defaultUnit||'').toLowerCase().includes('mu');
+          items.push({id:String(d?.id||uid()),name,description:String(d?.description||'').trim(),concentration,concUnit:d?.concUnit||(isMU?'MU/mL':'mg/mL'),defaultUnit:d?.defaultUnit||(isMU?'MU':undefined),route:String(d?.route||'').trim(),notes:String(d?.notes||'').trim()});
+        });
+        if(typeof raw?.libraryName==='string')title=raw.libraryName.trim();
+      }else{({items,skipped}=parseDelimited(text))}
+      if(!items.length)throw Error('No valid drug entries');
+      title=title||file.name.replace(/\.[^.]+$/,'').trim()||'Custom library';
+      const plural=skipped.length===1?'':'s';
+      const note=skipped.length?` ${skipped.length} row${plural} skipped (line${plural} ${skipped.slice(0,8).join(', ')}${skipped.length>8?'…':''}) because the name, concentration or unit was missing or not recognised.`:'';
+      if(confirm(`Load "${title}" (${items.length} product${items.length===1?'':'s'})?${note} This will replace the current drug library list.`)){
+        db.drugs=items;
+        setLibrarySourceName(title);
         save();
-        toast(`Loaded library: ${customTitle}`);
+        toast(`Loaded library: ${title}`);
       }
     }catch{
-      toast('Could not load library file. Provide a JSON array of drugs with name and concentration.');
+      toast('Could not read that file. Use the template: Name, Concentration, Unit, Description, Route, Notes.');
     }
     e.target.value='';
   };
+  $('#downloadTemplateBtn').onclick=()=>downloadText('drug-library-template.csv',toCSV([LIB_HEAD,['Example drug A (delete this row)','10','mg/mL','Example: 10 mg in 1 mL ampoule','IV',''],['Example drug B (delete this row)','1','MU/mL','Example: 1 MU in 1 mL','IM','']]),'text/csv');
+  $('#exportLibraryBtn').onclick=()=>downloadText(`${(librarySourceName||'drug-library').replace(/[^a-z0-9._-]+/gi,'-')}.csv`,toCSV([LIB_HEAD,...db.drugs.map(d=>[d.name,d.concentration,d.concUnit||'mg/mL',d.description||'',d.route||'',d.notes||''])]),'text/csv');
 
   function openDrug(id){const f=$('#drugForm');f.reset();f.elements.id.value=id||'';const d=drug(id);if(d)for(const k of ['name','description','concentration','route','notes'])f.elements[k].value=d[k]??'';$('#drugDialogTitle').textContent=d?'Edit drug product':'Add drug product';dlg('drugDialog').showModal()}
   ['drugDialog','orderDialog','adminDialog','backupDialog'].forEach(id=>dlg(id).addEventListener('click',e=>{if(e.target===dlg(id))dlg(id).close()}));

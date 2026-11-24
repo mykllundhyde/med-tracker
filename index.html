@@ -23,6 +23,7 @@
           <span class="splash-dot"></span>
           <span class="splash-dot"></span>
           <span class="splash-dot"></span>
+          <span class="splash-dot"></span>
         </span>
       </div>
       <div class="splash-word splash-subword">tracker</div>
@@ -80,11 +81,11 @@
       <div class="section-head">
         <div><div class="eyebrow">LIBRARY · <span id="librarySourceLabel">nha-epu</span></div><h2>Drug library</h2></div>
         <div class="library-actions">
-          <label class="btn btn-outline file-action-btn">Upload library (.json)<input type="file" id="uploadLibraryFile" accept="application/json,.json" hidden /></label>
+          <label class="btn btn-outline file-action-btn">Upload library (.csv)<input type="file" id="uploadLibraryFile" accept=".csv,.tsv,.txt,text/csv,text/plain,application/json,.json" hidden /></label>
           <button class="btn btn-primary" id="addDrugBtn">＋ Add product</button>
         </div>
       </div>
-      <div class="notice neutral"><strong>Active list: <span id="librarySourceBanner">nha-epu</span></strong><p>You can add any medication directly when adding meds, upload your own JSON drug list, or use the default <strong>nha-epu</strong> entries. Saved products autofill concentration (mg/mL or MU/mL); volume is dose ÷ concentration. Confirm preparation and concentration from the product label and local protocol.</p></div>
+      <div class="notice neutral"><strong>Active list: <span id="librarySourceBanner">nha-epu</span></strong><p>You can add any medication directly when adding meds, upload your own drug list from a spreadsheet, or use the default <strong>nha-epu</strong> entries. Spreadsheet columns: Name, Concentration, Unit (mg/mL or MU/mL), Description, Route, Notes. Only Name and Concentration are required. Saved products autofill concentration (mg/mL or MU/mL); volume is dose ÷ concentration. Confirm preparation and concentration from the product label and local protocol.</p><p class="lib-links"><button class="text-btn" id="downloadTemplateBtn" type="button">Download template (.csv)</button> · <button class="text-btn" id="exportLibraryBtn" type="button">Download current list (.csv)</button></p></div>
       <div id="drugList" class="stack empty">No products in the library.</div>
     </section>
     <footer class="app-version">Ward Medication Manager · Version <span id="appVersion"></span></footer>

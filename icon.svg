@@ -18,7 +18,13 @@
   </defs>
   <rect class="st1" width="64" height="64" rx="15" ry="15"/>
   <g>
-    <path class="st0" d="M37,6h10v11h11v10h-11v11h-10v-11h-11v-10h11V6Z"/>
-    <path class="st2" d="M31,43v15h-10v-15H6v-10s15,0,15,0h10"/>
+    <g>
+      <rect class="st0" x="35.9" y="8.2" width="10" height="30"/>
+      <rect class="st0" x="35.9" y="8.2" width="10" height="30" transform="translate(64 -17.7) rotate(90)"/>
+    </g>
+    <g>
+      <rect class="st2" x="18.2" y="35.9" width="10" height="20"/>
+      <rect class="st2" x="13.2" y="30.9" width="10" height="20" transform="translate(59 22.7) rotate(90)"/>
+    </g>
   </g>
 </svg>
