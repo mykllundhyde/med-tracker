@@ -30,14 +30,6 @@ A mobile-first, personal-use ward medication schedule and administration tracker
 - **Meds:** every medication entry for the session, with edit and delete. Open it from the Meds tab on desktop, or from the **Edit or delete meds** link at the top of All Meds on mobile.
 - **Druglist (Drug library):** the default **nha-epu** list, add/edit/delete products, or upload your own JSON list.
 
-### App behaviour
-- Bottom bar (mobile): Home, All Meds, Signed, New, Druglist, Session.
-- Light and dark themes follow the device setting, with a toggle at the top right.
-- Typography: Inter for body text, Geist for interface elements and Space Grotesk for headings. The loading screen keeps its Courier Prime wordmark.
-- Installable PWA with a **network-first service worker**: the newest files load when online, and the last saved copy is used offline. Google Fonts are cached for offline use.
-- JSON **backup and restore** from the top-right button.
-
-
 
 ## Data and privacy limitations
 
@@ -47,6 +39,13 @@ Data is stored in the browser's `localStorage` on the current device. It is not 
 
 This is not an official medication chart, prescribing system or clinical decision-support tool. The volume calculation is arithmetic only. Verify the prescribed dose, actual product concentration, reconstitution, dilution, route, infusion instructions and local policy independently before administration. The app does not determine whether a dose is clinically appropriate.
 
-## Next engineering milestone
+## New features
 
-Move persistence from local storage to a secured backend 
+### Version 1.10.0
+- **☰ hamburger menu** at the top left of the header, listing Home, All Meds, Signed, Meds and Druglist. It replaces the old tab row, shows the pending count beside Signed, and a red dot on the button means meds are waiting under Signed. The phone bottom bar is still there.
+- **Untitled session is reused:** choosing **Skip & continue in untitled session** now opens the untitled session you already have instead of creating another one.
+- **Clearer Overview wording:** the Due in the next 2 hours banner now reads "Tick Given when administered, then mark it documented under Signed."
+
+### Version 1.9.0
+- **Login page:** create a username and password on first launch and log in each time the app is opened, with a **Keep me logged in on this device** option and a 🔒 log out button. This locks the app on the device only (see Login below).
+- **Alerts and alarms for due meds:** a bell button in the header turns on reminders before each med is due and a repeating alarm at the due time, with Given, Snooze 5 min and Dismiss actions, sound, vibration, background system notifications and a test alarm (see Alerts and alarms below).
