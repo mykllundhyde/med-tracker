@@ -2,7 +2,7 @@
 
 A mobile-first, personal-use ward medication schedule and administration tracker. It is a static site (plain HTML, CSS and JavaScript, no build step) that works offline as an installable PWA.
 
-**Current version:** 1.8.0 
+**Current version:** 1.10.0 
 
 ## Features
 
