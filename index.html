@@ -30,6 +30,22 @@
     </div>
   </div>
 
+  <section id="loginGate" class="session-gate login-gate" aria-label="Log in" hidden>
+    <form class="session-gate-card login-card" id="loginForm" novalidate>
+      <div class="login-brand">Meds tracker</div>
+      <h2 id="loginTitle">Log in</h2>
+      <p class="muted" id="loginHint"></p>
+      <label>Username<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required /></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
+      <label id="loginConfirmWrap" hidden>Confirm password<input name="confirm" type="password" autocomplete="new-password" /></label>
+      <div class="login-error" id="loginError" role="alert" hidden></div>
+      <button class="btn btn-primary full" id="loginSubmit" type="submit">Log in</button>
+      <label class="check"><input type="checkbox" name="remember" /> Keep me logged in on this device</label>
+      <button class="text-btn" id="loginForgot" type="button" hidden>Forgot password?</button>
+      <p class="muted small">This login locks the app on this device only. Your data stays on this device and is not stored on a server.</p>
+    </form>
+  </section>
+
   <section id="sessionGate" class="session-gate" aria-label="Choose ward session" hidden>
     <div class="session-gate-card">
       <div class="eyebrow">SESSION SELECTION</div>
@@ -44,22 +60,15 @@
   </section>
 
   <header class="topbar">
-    <div class="brand"><div class="progress-bars" id="givenBars" role="progressbar" aria-label="Meds given" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" title="No meds scheduled"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><h1>Meds tracker</h1></div>
-    <div class="top-actions"><button class="btn btn-light desktop-session-btn" id="sessionBtn">Sessions</button><button class="icon-btn theme-toggle" id="themeToggle" aria-label="Toggle color theme" title="Toggle theme">◐</button><button class="icon-btn" id="backupBtn" aria-label="Backup and restore" title="Backup / restore">⇧</button></div>
+    <div class="topbar-left"><button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="navDrawer">☰</button><div class="brand"><div class="progress-bars" id="givenBars" role="progressbar" aria-label="Meds given" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" title="No meds scheduled"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><h1>Meds tracker</h1></div></div>
+    <div class="top-actions"><button class="btn btn-light desktop-session-btn" id="sessionBtn">Sessions</button><button class="icon-btn" id="alertsBtn" aria-label="Alerts and alarms" title="Alerts off">🔕</button><button class="icon-btn theme-toggle" id="themeToggle" aria-label="Toggle color theme" title="Toggle theme">◐</button><button class="icon-btn" id="backupBtn" aria-label="Backup and restore" title="Backup / restore">⇧</button><button class="icon-btn" id="logoutBtn" aria-label="Log out" title="Log out">🔒</button></div>
   </header>
   <main class="shell">
-    <nav class="tabs" aria-label="Main navigation">
-      <button class="tab active" data-view="overview">Overview</button>
-      <button class="tab" data-view="schedule">Schedule</button>
-      <button class="tab" data-view="pending">Pending docs <span class="badge zero" id="pendingBadge">0</span></button>
-      <button class="tab" data-view="orders">Meds</button>
-      <button class="tab" data-view="library">Drug library</button>
-    </nav>
     <section id="view-overview" class="view active">
       <div class="section-head"><div><h2>Overview</h2></div><button class="btn btn-primary" id="newOrderBtn">＋ Add meds</button></div>
       <div class="start-banner" id="startBanner" role="status" hidden>Click on “Add meds” to begin.</div>
       <div class="stats"><article class="stat"><span>Pending</span><strong id="statPending">0</strong></article><article class="stat"><span>Given</span><strong id="statGiven">0</strong></article><article class="stat"><span>Documented</span><strong id="statDocumented">0</strong></article><article class="stat stat-clock"><span id="clockDate">Now</span><strong id="dashboardClock" aria-label="Current time">--:--</strong></article></div>
-      <div class="due-panel card"><div class="card-head"><div><h3>Due in the next 2 hours</h3><p>Overdue and upcoming doses. Tick Given when administered, then mark it documented under Pending docs.</p></div><div class="card-head-tools"><button class="text-btn" data-goto="schedule">View all meds →</button></div></div><div id="dueList" class="stack empty">Nothing due soon.</div></div>
+      <div class="due-panel card"><div class="card-head"><div><h3>Due in the next 2 hours</h3><p>Tick Given when administered, then mark it documented under Signed.</p></div><div class="card-head-tools"><button class="text-btn" data-goto="schedule">View all meds →</button></div></div><div id="dueList" class="stack empty">Nothing due soon.</div></div>
       <div class="notice"><strong>Clinical safety reminder</strong><p>This is an arithmetic and record-keeping aid, not an official medication chart or prescribing system. Verify each med, product label, concentration, reconstitution, route and administration instruction independently. Do not enter identifiable patient information.</p></div>
     </section>
     <section id="view-schedule" class="view">
@@ -98,6 +107,40 @@
     <button data-view="library"><span>☷</span>Druglist</button>
     <button id="bottomSessionBtn"><span>▣</span>Session</button>
   </nav>
+  <dialog id="navDrawer" class="nav-drawer" aria-label="Menu">
+    <div class="nav-head"><div><div class="eyebrow">MENU</div><div class="nav-title">Meds tracker</div></div><button class="close" type="button" aria-label="Close menu">×</button></div>
+    <nav class="nav-list" aria-label="Main navigation">
+      <button class="nav-item active" data-view="overview" type="button"><span class="nav-icon" aria-hidden="true">⌂</span>Home</button>
+      <button class="nav-item" data-view="schedule" type="button"><span class="nav-icon" aria-hidden="true">◷</span>All Meds</button>
+      <button class="nav-item" data-view="pending" type="button"><span class="nav-icon" aria-hidden="true">✓</span>Signed <span class="badge zero" id="pendingBadge">0</span></button>
+      <button class="nav-item" data-view="orders" type="button"><span class="nav-icon" aria-hidden="true">℞</span>Meds</button>
+      <button class="nav-item" data-view="library" type="button"><span class="nav-icon" aria-hidden="true">☷</span>Druglist</button>
+    </nav>
+  </dialog>
+
+  <dialog id="alertsDialog" aria-labelledby="alertsTitle">
+    <div class="modal-head"><div><div class="eyebrow">ALERTS &amp; ALARMS</div><h2 id="alertsTitle">Due meds alerts</h2></div><button class="close" type="button" aria-label="Close">×</button></div>
+    <label class="check"><input type="checkbox" id="alertsOn" /> Turn on alerts on this device</label>
+    <label>Remind me before a med is due
+      <select id="alertsLead"><option value="0">Off (alarm at due time only)</option><option value="5">5 minutes before</option><option value="10">10 minutes before</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option></select>
+    </label>
+    <label class="check"><input type="checkbox" id="alertsSound" /> Play alarm sound</label>
+    <label class="check"><input type="checkbox" id="alertsVibrate" /> Vibrate (Android phones)</label>
+    <label class="check"><input type="checkbox" id="alertsNames" /> Show bed and drug names in system notifications</label>
+    <label class="check"><input type="checkbox" id="alertsWake" /> Keep the screen on while the app is open</label>
+    <button class="btn btn-outline full" id="alertsTest" type="button">Send test alarm</button>
+    <p class="muted" id="alertsPerm"></p>
+    <div class="notice"><strong>Please note</strong><p>Alerts only work while the app is open or running in the background. A phone can silence, delay or stop them (silent mode, battery saver, closing the app). Use them as a reminder, never as the only way you track due meds.</p></div>
+    <button class="btn btn-primary full" type="button" data-cancel-dialog>Done</button>
+  </dialog>
+
+  <dialog id="alarmDialog" aria-labelledby="alarmTitle">
+    <div class="modal-head"><div><div class="eyebrow alarm-eyebrow">ALARM</div><h2 id="alarmTitle">Meds due</h2></div></div>
+    <div id="alarmList" class="stack"></div>
+    <div class="alarm-actions"><button class="btn btn-outline" id="alarmSnooze" type="button">Snooze 5 min</button><button class="btn btn-primary" id="alarmDismiss" type="button">Dismiss</button></div>
+    <p class="muted small">Dismissed meds stay on the Overview until they are marked Given.</p>
+  </dialog>
+
   <dialog id="sessionDialog"><form method="dialog" id="sessionForm"><div class="modal-head"><div><div class="eyebrow">WORKSPACE</div><h2>Ward sessions</h2></div><button class="close" type="button" aria-label="Close">×</button></div><div id="sessionList" class="stack"></div><hr><h3>Create a session</h3><label>Session name<input name="name" placeholder="e.g. Medical Ward – November" /></label><label>Ward name<input name="ward" placeholder="e.g. Medical Ward" /></label><div class="two"><label>Start date<input name="start" type="date" /></label><label>End date<input name="end" type="date" /></label></div><label>Planned number of beds<input name="planned" type="number" min="0" step="1" value="0" /></label><label>Notes<textarea name="notes" rows="2"></textarea></label><button class="btn btn-primary full" type="submit">Create session</button><button class="btn btn-outline full" id="skipSessionBtn" type="button">Continue in an untitled session</button></form></dialog>
   <dialog id="drugDialog"><form method="dialog" id="drugForm"><div class="modal-head"><h2 id="drugDialogTitle">Add drug product</h2><button class="close" type="button" aria-label="Close">×</button></div><label>Drug name<input name="name" placeholder="e.g. Ceftriaxone" required /></label><label>Product / preparation description<input name="description" placeholder="e.g. 1 g reconstituted to 10 mL" /></label><label>Concentration (mg/mL or MU/mL)<input name="concentration" type="number" min="0.0001" step="any" required /></label><label>Default route<input name="route" placeholder="e.g. IV" /></label><label>Notes<input name="notes" /></label><input type="hidden" name="id" /><button class="btn btn-primary full" type="submit">Save product</button><button class="btn btn-outline full" type="button" data-cancel-dialog>Cancel</button></form></dialog>
   <dialog id="orderDialog"><form method="dialog" id="orderForm">

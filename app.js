@@ -3,7 +3,7 @@
   const SEEDED_KEY='wardMedicationManager.seeded.v1';
   const LIB_NAME_KEY='wardMedicationManager.libraryName.v1';
   const DEFAULT_LIBRARY_NAME='nha-epu';
-  const APP_VERSION='1.8.0'; // change this every time you publish an update
+  const APP_VERSION='1.10.0'; // change this every time you publish an update
   const DEFAULT_DRUGS=[
     {id:'drug-phenytoin',name:'Phenytoin (IV infusion)',description:'250 mg in 5 mL ampoule',concentration:50,concUnit:'mg/mL',route:'IV',notes:'Dilute in 0.9% NaCl only; slow IV'},
     {id:'drug-ceftriaxone',name:'Ceftriaxone',description:'1 g reconstituted to 10 mL',concentration:100,concUnit:'mg/mL',route:'IV',notes:''},
@@ -114,7 +114,7 @@
     $('#dueList').innerHTML=dueRows.length?dueRows.map(a=>dueCard(a,now)).join(''):'No doses due within the next 2 hours.';
     // Pending documentation
     const pd=live.filter(a=>a.status==='Given'&&!a.documented).sort(sortAdm);
-    $('#pendingBadge').textContent=pd.length;$('#pendingBadge').classList.toggle('zero',!pd.length);
+    $('#pendingBadge').textContent=pd.length;$('#pendingBadge').classList.toggle('zero',!pd.length);$('#menuBtn').classList.toggle('dot',pd.length>0);
     $('#pendingList').className=pd.length?'stack':'stack empty';
     $('#pendingList').innerHTML=pd.length?pd.map(a=>adminCard(a,true)).join(''):'Nothing waiting for documentation.';
     // Orders
@@ -159,7 +159,7 @@
   });
   document.addEventListener('change',e=>{
     const t=e.target,a=t.dataset&&t.dataset.given&&db.administrations.find(x=>x.id===t.dataset.given);if(!a)return;
-    if(t.checked){a.status='Given';a.givenAt=a.givenAt||new Date().toISOString();save();toast('Marked as given · find it under Pending docs')}
+    if(t.checked){a.status='Given';a.givenAt=a.givenAt||new Date().toISOString();save();toast('Marked as given · find it under Pending docs');alertTick()}
     else{a.status='Pending';a.givenAt=null;a.documented=false;a.documentedAt=null;save()}
   });
   function setDocumented(id,v){const a=db.administrations.find(x=>x.id===id);if(!a)return;a.documented=v;a.documentedAt=v?(a.documentedAt||new Date().toISOString()):null;save();if(v)toast('Marked as documented')}
@@ -180,8 +180,17 @@
     });
   }
   function openSessionGate(){renderSessionGate();gateEl.hidden=false}
-  function closeSessionGate(){gateEl.hidden=true}
+  function closeSessionGate(){gateEl.hidden=true;setTimeout(alertTick,0)}
   function startUntitledSession(){
+    // Reuse the untitled session that already exists (the most recent one) instead of creating another
+    const existing=[...db.sessions].reverse().find(x=>String(x.name||'').trim().toLowerCase()==='untitled session');
+    if(existing){
+      db.activeSessionId=existing.id;
+      save();
+      closeSessionGate();
+      toast('Untitled session opened');
+      return;
+    }
     const s={id:uid(),name:'Untitled session',ward:'',start:today(),end:'',planned:0,notes:''};
     db.sessions.push(s);
     db.activeSessionId=s.id;
@@ -514,13 +523,206 @@
   tickClock();setInterval(tickClock,1000);setInterval(render,60000);
   // Theme follows device preference until the user explicitly toggles it.
   const themeKey='medsTrackerTheme',pref=window.matchMedia('(prefers-color-scheme: dark)');function applyTheme(mode){document.documentElement.dataset.theme=mode;document.querySelector('meta[name="theme-color"]')?.setAttribute('content',mode==='dark'?'#010409':'#f6f8fa');$('#themeToggle').textContent=mode==='dark'?'☀':'◐';$('#themeToggle').title=mode==='dark'?'Switch to light mode':'Switch to dark mode';}applyTheme(localStorage.getItem(themeKey)|| (pref.matches?'dark':'light'));$('#themeToggle').onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';localStorage.setItem(themeKey,next);applyTheme(next)};pref.addEventListener('change',e=>{if(!localStorage.getItem(themeKey))applyTheme(e.matches?'dark':'light')});
-  // Splash screen (1.5s cycle) followed by the session selection screen.
+  // ---- Hamburger menu (sections)
+  const navDrawer=$('#navDrawer');
+  $('#menuBtn').onclick=()=>navDrawer.showModal();
+  navDrawer.addEventListener('click',e=>{if(e.target===navDrawer||e.target.closest('[data-view]'))navDrawer.close()});
+
+  // ---- Basic login (a lock for this device only; real accounts need the backend)
+  const AUTH_KEY='medsTracker.auth.v1',REMEMBER_KEY='medsTracker.remember.v1',UNLOCKED_KEY='medsTracker.unlocked';
+  const loginGate=$('#loginGate'),loginForm=$('#loginForm');
+  let locked=true;document.body.classList.add('locked');
+  const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))),unb64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+  async function hashPw(pw,saltB64,iter=150000){
+    const salt=saltB64?unb64(saltB64):crypto.getRandomValues(new Uint8Array(16));
+    const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+    const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},key,256);
+    return {salt:b64(salt),hash:b64(bits),iter};
+  }
+  const getAuth=()=>{try{return JSON.parse(localStorage.getItem(AUTH_KEY))}catch{return null}};
+  const isUnlocked=()=>sessionStorage.getItem(UNLOCKED_KEY)==='1'||localStorage.getItem(REMEMBER_KEY)==='1';
+  const loginErr=m=>{const el=$('#loginError');el.textContent=m||'';el.hidden=!m};
+  function showLogin(){
+    const creating=!getAuth(),f=loginForm.elements;
+    locked=true;document.body.classList.add('locked');
+    $$('dialog[open]').forEach(d=>d.close());gateEl.hidden=true;
+    $('#loginTitle').textContent=creating?'Create your login':'Log in';
+    $('#loginHint').textContent=creating?'Choose a username and password for this device. You will use them each time you open the app.':'Enter your username and password to continue.';
+    $('#loginConfirmWrap').hidden=!creating;f.confirm.required=creating;
+    f.password.autocomplete=creating?'new-password':'current-password';
+    $('#loginSubmit').textContent=creating?'Create login':'Log in';
+    $('#loginForgot').hidden=creating;
+    loginErr('');loginForm.reset();loginGate.hidden=false;
+    setTimeout(()=>f.username.focus(),60);
+  }
+  function unlockApp(){locked=false;loginGate.hidden=true;document.body.classList.remove('locked');openSessionGate();alertTick();syncWake()}
+  function logout(){sessionStorage.removeItem(UNLOCKED_KEY);localStorage.removeItem(REMEMBER_KEY);stopRinging();showLogin()}
+  loginForm.onsubmit=async e=>{
+    e.preventDefault();loginErr('');
+    const f=loginForm.elements,user=f.username.value.trim(),pw=f.password.value,auth=getAuth();
+    if(!(window.crypto&&crypto.subtle))return loginErr('This browser cannot create a secure login here. Open the app over HTTPS.');
+    if(!auth){
+      if(user.length<3)return loginErr('Choose a username of at least 3 characters.');
+      if(pw.length<6)return loginErr('Choose a password of at least 6 characters.');
+      if(pw!==f.confirm.value)return loginErr('The two passwords do not match.');
+      localStorage.setItem(AUTH_KEY,JSON.stringify({user:user.toLowerCase(),...await hashPw(pw)}));
+    }else{
+      const h=await hashPw(pw,auth.salt,auth.iter);
+      if(user.toLowerCase()!==auth.user||h.hash!==auth.hash){await new Promise(r=>setTimeout(r,700));f.password.value='';return loginErr('Incorrect username or password.')}
+    }
+    sessionStorage.setItem(UNLOCKED_KEY,'1');
+    if(f.remember.checked)localStorage.setItem(REMEMBER_KEY,'1');else localStorage.removeItem(REMEMBER_KEY);
+    unlockApp();
+  };
+  $('#loginForgot').onclick=()=>{
+    if(!confirm('Forgot your password? The only way to reset it is to erase ALL data stored on this device (sessions, meds, drug library and login). Erase everything and start again?'))return;
+    Object.keys(localStorage).filter(k=>(k.startsWith('wardMedicationManager')||k.startsWith('medsTracker'))&&k!=='medsTrackerTheme').forEach(k=>localStorage.removeItem(k));
+    sessionStorage.clear();location.reload();
+  };
+  $('#logoutBtn').onclick=logout;
+
+  // ---- Alerts & alarms for due meds (work while the app is open or running in the background)
+  const ALERTS_KEY='medsTracker.alerts.v1',ASTATE_KEY='medsTracker.alertState.v1';
+  const ALERT_WINDOW_MS=24*3600*1000,SNOOZE_MS=5*60000,BEEP_FOR_MS=120000;
+  const loadJSON=(k,d)=>{try{return {...d,...JSON.parse(localStorage.getItem(k))}}catch{return {...d}}};
+  let alerts=loadJSON(ALERTS_KEY,{on:false,lead:10,sound:true,vibrate:true,names:false,wake:false});
+  let aState=loadJSON(ASTATE_KEY,{});
+  const saveAlerts=()=>{try{localStorage.setItem(ALERTS_KEY,JSON.stringify(alerts))}catch{}};
+  const saveAState=()=>{try{localStorage.setItem(ASTATE_KEY,JSON.stringify(aState))}catch{}};
+  let actx=null,ringIds=new Set(),ringStart=0,ringTimer=null,testRing=false,lastPrune=0,wakeLock=null;
+  const baseTitle=document.title,alarmDlg=$('#alarmDialog'),alertsDlg=$('#alertsDialog');
+
+  function ensureAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch{}}
+  function tone(freq,at,dur){const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=freq;g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(0.18,at+0.02);g.gain.exponentialRampToValueAtTime(0.0001,at+dur);o.connect(g);g.connect(actx.destination);o.start(at);o.stop(at+dur+0.02)}
+  function playAlarm(){
+    if(alerts.vibrate&&navigator.vibrate){try{navigator.vibrate([400,200,400,200,400])}catch{}}
+    if(!alerts.sound)return;
+    ensureAudio();if(!actx)return;
+    const t=actx.currentTime+0.02;[880,1175,880,1175,880,1175].forEach((f,i)=>tone(f,t+i*0.26,0.2));
+  }
+  function chime(){if(!alerts.sound)return;ensureAudio();if(!actx)return;const t=actx.currentTime+0.02;tone(660,t,0.18);tone(880,t+0.22,0.22)}
+  ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(alerts.on)ensureAudio()},{passive:true}));
+
+  async function notify(title,body,tag){
+    if(!('Notification' in window)||Notification.permission!=='granted')return;
+    const opts={body,tag,renotify:true,requireInteraction:true,vibrate:[300,150,300],data:{url:'./'}};
+    try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.ready;if(reg&&reg.showNotification)await reg.showNotification(title,opts);else new Notification(title,opts)}catch{}
+  }
+  const medLabel=a=>{const o=db.orders.find(x=>x.id===a.orderId);return `${bed(o?.bedId)?.name||'Bed'} / ${oName(o)}`};
+  function notifyMeds(kind,list){
+    if(document.visibilityState==='visible')return false; // the in-app alarm or toast covers this
+    const n=list.length,pre=kind==='pre';
+    const title=pre?(n===1?'1 med due soon':`${n} meds due soon`):(n===1?'1 med due now':`${n} meds due now`);
+    const body=alerts.names?list.slice(0,4).map(medLabel).join('\n')+(n>4?`\n+${n-4} more`:''):(pre?`Due within ${alerts.lead} min. Open Meds tracker.`:'Open Meds tracker to review.');
+    notify(title,body,pre?'meds-pre':'meds-due');
+    return true;
+  }
+
+  function alarmRow(a,now){
+    const o=db.orders.find(x=>x.id===a.orderId),b=bed(o?.bedId),at=localStamp(a.date,a.time).getTime(),late=now-at>=60000;
+    return `<div class="item due-item${late?' is-overdue':''}"><div class="item-main"><div class="item-title">${bedTag(b)}<span>${escape(oName(o))} · ${escape(o?.dose??'')} ${escape(o?.unit||'mg')}${o?.volume==null?'':` · ${num(o.volume)} mL`}</span></div><div class="item-sub">${escape(fmtTime(a.time))} · ${escape(o?.route||'Route not set')}</div><div class="item-sub">${late?`<span class="overdue-text">Overdue by ${relTime(now-at)}</span>`:'Due now'}</div></div><div class="item-actions"><label class="chk"><input type="checkbox" data-given="${a.id}"> Given</label></div></div>`;
+  }
+  function stopRinging(){
+    clearInterval(ringTimer);ringTimer=null;ringIds=new Set();
+    if(alarmDlg.open&&!testRing)alarmDlg.close();
+    document.title=baseTitle;$('#alertsBtn').classList.remove('ringing');
+    try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch{}
+  }
+  function showRinging(list,now){
+    const fresh=list.some(a=>!ringIds.has(a.id));
+    ringIds=new Set(list.map(a=>a.id));
+    const html=list.slice(0,8).map(a=>alarmRow(a,now)).join('')+(list.length>8?`<p class="muted">and ${list.length-8} more. See the Overview.</p>`:'');
+    const box=$('#alarmList');if(box.dataset.sig!==html){box.innerHTML=html;box.dataset.sig=html}
+    $('#alarmTitle').textContent=list.length===1?'1 med due':`${list.length} meds due`;
+    if(!alarmDlg.open)alarmDlg.showModal();
+    if(fresh||!ringTimer){ringStart=Date.now();playAlarm();clearInterval(ringTimer);ringTimer=setInterval(()=>{if(Date.now()-ringStart<BEEP_FOR_MS)playAlarm()},4000)}
+    document.title=`⏰ ${list.length} due · ${baseTitle}`;$('#alertsBtn').classList.add('ringing');
+    try{navigator.setAppBadge&&navigator.setAppBadge(list.length)}catch{}
+  }
+  function ackRinging(snooze){
+    if(testRing){testRing=false;alarmDlg.close();return}
+    const now=Date.now();
+    for(const id of ringIds){const r=aState[id]||(aState[id]={});r.notif=0;if(snooze)r.snooze=now+SNOOZE_MS;else r.ack=1}
+    saveAState();stopRinging();
+  }
+  $('#alarmDismiss').onclick=()=>ackRinging(false);
+  $('#alarmSnooze').onclick=()=>ackRinging(true);
+  alarmDlg.addEventListener('cancel',e=>{e.preventDefault();ackRinging(true)});
+  function testAlarm(){
+    ensureAudio();testRing=true;
+    $('#alarmTitle').textContent='Test alarm';
+    const box=$('#alarmList');box.dataset.sig='';box.innerHTML='<p>This is how a due med alarm will look and sound. Nothing has been changed.</p>';
+    if(!alarmDlg.open)alarmDlg.showModal();
+    playAlarm();
+  }
+
+  function alertTick(){
+    if(locked||testRing||!gateEl.hidden)return; // no alarms while logged out or still choosing a session
+    if(!alerts.on){if(ringIds.size||alarmDlg.open)stopRinging();return}
+    const now=Date.now(),ringing=[],pre=[];let dirty=false;
+    if(now-lastPrune>60000){lastPrune=now;const ids=new Set(db.administrations.map(a=>a.id));for(const id of Object.keys(aState))if(!ids.has(id)){delete aState[id];dirty=true}}
+    for(const a of admins()){
+      if(a.status!=='Pending')continue;
+      const at=localStamp(a.date,a.time).getTime();if(isNaN(at))continue;
+      let r=aState[a.id];if(!r||r.at!==at){r=aState[a.id]={at};dirty=true}
+      if(alerts.lead>0&&!r.pre&&now>=at-alerts.lead*60000&&now<at){r.pre=1;pre.push(a);dirty=true}
+      if(now>=at&&now-at<=ALERT_WINDOW_MS&&!r.ack&&(!r.snooze||now>=r.snooze))ringing.push(a);
+    }
+    if(pre.length){
+      if(document.visibilityState==='visible'){toast(`${pre.length} med${pre.length===1?'':'s'} due within ${alerts.lead} min`);chime()}
+      else notifyMeds('pre',pre);
+    }
+    if(ringing.length){
+      ringing.sort(sortAdm);
+      const fresh=ringing.filter(a=>!aState[a.id].notif);
+      if(fresh.length&&notifyMeds('due',fresh)){fresh.forEach(a=>aState[a.id].notif=1);dirty=true}
+      showRinging(ringing,now);
+    }else if(ringIds.size||alarmDlg.open)stopRinging();
+    if(dirty)saveAState();
+  }
+
+  async function syncWake(){
+    try{
+      if(alerts.on&&alerts.wake&&!locked&&document.visibilityState==='visible'&&navigator.wakeLock){
+        if(!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}
+      }else if(wakeLock){await wakeLock.release();wakeLock=null}
+    }catch{}
+  }
+  function permissionText(){
+    if(!('Notification' in window))return 'System notifications are not available in this browser. On iPhone and iPad they need the app added to the Home Screen. Sound alarms still work while the app is open.';
+    return {granted:'System notifications are allowed.',denied:'System notifications are blocked. Allow them in your browser or phone settings.',default:'System notifications have not been allowed yet.'}[Notification.permission];
+  }
+  function syncAlertsUI(){
+    $('#alertsOn').checked=alerts.on;$('#alertsLead').value=String(alerts.lead);
+    $('#alertsSound').checked=alerts.sound;$('#alertsVibrate').checked=alerts.vibrate;$('#alertsNames').checked=alerts.names;$('#alertsWake').checked=alerts.wake;
+    $('#alertsPerm').textContent=permissionText();
+    const btn=$('#alertsBtn');btn.textContent=alerts.on?'🔔':'🔕';btn.title=alerts.on?'Alerts on':'Alerts off';
+  }
+  $('#alertsBtn').onclick=()=>{syncAlertsUI();alertsDlg.showModal()};
+  alertsDlg.addEventListener('change',async e=>{
+    const t=e.target;
+    if(t.id==='alertsOn'){
+      alerts.on=t.checked;
+      if(alerts.on){ensureAudio();if('Notification' in window&&Notification.permission==='default'){try{await Notification.requestPermission()}catch{}}}
+    }else if(t.id==='alertsLead')alerts.lead=Number(t.value);
+    else if(t.id==='alertsSound')alerts.sound=t.checked;
+    else if(t.id==='alertsVibrate')alerts.vibrate=t.checked;
+    else if(t.id==='alertsNames')alerts.names=t.checked;
+    else if(t.id==='alertsWake')alerts.wake=t.checked;
+    saveAlerts();syncAlertsUI();syncWake();alertTick();
+  });
+  $('#alertsTest').onclick=testAlarm;
+  document.addEventListener('visibilitychange',()=>{syncWake();alertTick()});
+  setInterval(alertTick,2000);
+  syncAlertsUI();
+
+  // Splash screen (1.5s cycle) followed by the login, then the session selection screen.
   const splash=$('#splash');
   setTimeout(()=>{
     splash?.classList.add('hide');
     setTimeout(()=>{
       splash?.remove();
-      openSessionGate();
+      if(getAuth()&&isUnlocked())unlockApp();else showLogin();
     },420);
   },1500);
   // Avoid browser focus zoom on small devices and ensure fields relinquish focus on outside taps.

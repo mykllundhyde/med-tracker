@@ -1,6 +1,6 @@
 // Network-first service worker: always loads the newest files when online,
 // and falls back to the saved copy when offline.
-const CACHE = 'wmm-v5';
+const CACHE = 'wmm-v6';
 const FONT_CACHE = 'wmm-fonts-v1';
 const CORE = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon.svg'];
 
@@ -41,5 +41,16 @@ self.addEventListener('fetch', e => {
         return res;
       })
       .catch(() => caches.match(req).then(hit => hit || (req.mode === 'navigate' ? caches.match('index.html') : Response.error())))
+  );
+});
+
+// Tapping a due-meds notification brings the app to the front.
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      for (const c of list) { if ('focus' in c) return c.focus(); }
+      return self.clients.openWindow('./');
+    })
   );
 });
