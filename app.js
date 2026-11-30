@@ -3,7 +3,7 @@
   const SEEDED_KEY='wardMedicationManager.seeded.v1';
   const LIB_NAME_KEY='wardMedicationManager.libraryName.v1';
   const DEFAULT_LIBRARY_NAME='nha-epu';
-  const APP_VERSION='1.10.0'; // change this every time you publish an update
+  const APP_VERSION='2.0.0'; // change this every time you publish an update
   const DEFAULT_DRUGS=[
     {id:'drug-phenytoin',name:'Phenytoin (IV infusion)',description:'250 mg in 5 mL ampoule',concentration:50,concUnit:'mg/mL',route:'IV',notes:'Dilute in 0.9% NaCl only; slow IV'},
     {id:'drug-ceftriaxone',name:'Ceftriaxone',description:'1 g reconstituted to 10 mL',concentration:100,concUnit:'mg/mL',route:'IV',notes:''},
@@ -69,7 +69,7 @@
     localStorage.setItem(KEY,JSON.stringify(db));
     render();
   }
-  let db=load(), editingOrder=null, chosen={bedId:'',newName:''};
+  let db=load(), editingOrder=null, chosen={bedId:'',newName:''}, openBedId=null;
   function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
   const active=()=>db.sessions.find(x=>x.id===db.activeSessionId);
   const beds=()=>db.beds.filter(x=>x.sessionId===db.activeSessionId);
@@ -89,12 +89,12 @@
   const toDoseBase=(dose,unit)=>unit==='MU'?dose:dose*(unit==='g'?1000:unit==='mcg'?.001:1);
   const concUnitFor=(unit,matchedDrug)=>matchedDrug?.concUnit||(unit==='MU'?'MU/mL':'mg/mL');
 
-  function show(view){$$('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));$$('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===view));window.scrollTo({top:0,behavior:'smooth'})}
-  $$('[data-view]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));$$('[data-goto]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.goto)));
+  function show(view){if(view!=='beds')openBedId=null;renderBeds();$$('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));$$('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===view));window.scrollTo({top:0,behavior:'smooth'})}
+  $$('[data-view]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.view==='beds')openBedId=null;show(b.dataset.view)}));$$('[data-goto]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.goto)));
 
   function render(){
     const s=active();
-    $('#bottomSessionBtn').title=s?.name||'No session selected';
+    $('#sessionChipName').textContent=s?.name||'Untitled';renderBeds();
     $('#librarySourceLabel').textContent=librarySourceName;
     $('#librarySourceBanner').textContent=librarySourceName;
     const aa=admins(),live=aa.filter(a=>a.status!=='Cancelled');
@@ -111,15 +111,15 @@
     const now=new Date(),soon=new Date(now.getTime()+120*60000);
     const dueRows=live.filter(a=>a.status==='Pending').sort(sortAdm).filter(a=>localStamp(a.date,a.time)<=soon);
     $('#dueList').className=dueRows.length?'stack':'stack empty';
-    $('#dueList').innerHTML=dueRows.length?dueRows.map(a=>dueCard(a,now)).join(''):'No doses due within the next 2 hours.';
+    $('#dueList').innerHTML=dueRows.length?byBed(dueRows,a=>bedOfAdm(a),a=>dueCard(a,now),true):'No doses due within the next 2 hours.';
     // Pending documentation
     const pd=live.filter(a=>a.status==='Given'&&!a.documented).sort(sortAdm);
-    $('#pendingBadge').textContent=pd.length;$('#pendingBadge').classList.toggle('zero',!pd.length);$('#menuBtn').classList.toggle('dot',pd.length>0);
+    $$('.pcount').forEach(el=>{el.textContent=pd.length;el.classList.toggle('zero',!pd.length)});
     $('#pendingList').className=pd.length?'stack':'stack empty';
-    $('#pendingList').innerHTML=pd.length?pd.map(a=>adminCard(a,true)).join(''):'Nothing waiting for documentation.';
+    $('#pendingList').innerHTML=pd.length?byBed(pd,a=>bedOfAdm(a),a=>adminCard(a,true),true):'Nothing waiting for documentation.';
     // Orders
     $('#orderList').className=orders().length?'stack':'stack empty';
-    $('#orderList').innerHTML=orders().length?orders().map(o=>{const b=bed(o.bedId);return `<div class="item"><div class="item-main"><div class="item-title">${bedTag(b)}<span>${escape(oName(o))} · ${escape(o.dose)} ${escape(o.unit)}</span></div><div class="item-sub">${escape(o.route||'Route not set')} · ${o.volume==null?'Volume unavailable':`${num(o.volume)} mL`} · ${escape(o.frequency||'')} · ${o.adminIds.length} administrations</div></div><div class="item-actions"><button class="small-btn" data-edit-order="${o.id}">Edit</button><button class="small-btn" data-delete-order="${o.id}">Delete</button></div></div>`}).join(''):'No meds yet.';
+    $('#orderList').innerHTML=orders().length?byBed(orders(),o=>o.bedId,o=>{const b=bed(o.bedId);return `<div class="item"><div class="item-main"><div class="item-title">${bedTag(b)}<span>${escape(oName(o))} · ${escape(o.dose)} ${escape(o.unit)}</span></div><div class="item-sub">${escape(o.route||'Route not set')} · ${o.volume==null?'Volume unavailable':`${num(o.volume)} mL`} · ${escape(o.frequency||'')} · ${o.adminIds.length} administrations</div></div><div class="item-actions"><button class="small-btn" data-edit-order="${o.id}">Edit</button><button class="small-btn" data-delete-order="${o.id}">Delete</button></div></div>`}):'No meds yet.';
     // Library
     $('#drugList').className=db.drugs.length?'stack':'stack empty';
     $('#drugList').innerHTML=db.drugs.length?db.drugs.map(d=>{const cu=d.concUnit||'mg/mL';return `<div class="item"><div class="item-main"><div class="item-title"><span>${escape(d.name)}</span></div><div class="item-sub">${escape(d.description||'No preparation description')} · ${num(d.concentration)} ${escape(cu)} ${d.route?'· '+escape(d.route):''}${d.notes?' · '+escape(d.notes):''}</div></div><div class="item-actions"><button class="small-btn" data-edit-drug="${d.id}">Edit</button><button class="small-btn" data-delete-drug="${d.id}">Delete</button></div></div>`}).join(''):'No products in the library.';
@@ -128,9 +128,41 @@
     bf.innerHTML='<option value="">All beds</option>'+beds().map(b=>`<option value="${b.id}">${escape(b.name)}</option>`).join('');bf.value=old;
     const filtered=aa.filter(a=>(!$('#scheduleDate').value||a.date===$('#scheduleDate').value)&&(!bf.value||orders().find(o=>o.id===a.orderId)?.bedId===bf.value)&&(!$('#scheduleStatus').value||a.status===$('#scheduleStatus').value)).sort(sortAdm);
     $('#scheduleList').className=filtered.length?'stack':'stack empty';
-    $('#scheduleList').innerHTML=filtered.length?filtered.map(a=>adminCard(a)).join(''):'No administrations match these filters.';
+    $('#scheduleList').innerHTML=filtered.length?byBed(filtered,a=>bedOfAdm(a),a=>adminCard(a)):'No administrations match these filters.';
   }
 
+
+  const natCmp=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true,sensitivity:'base'});
+  const bedOfAdm=a=>db.orders.find(o=>o.id===a.orderId)?.bedId;
+  // Group a list under bed headers. urgent=true keeps the list's own order (earliest-due bed first); otherwise beds sort by name.
+  function byBed(list,bedIdOf,cardOf,urgent){
+    const m=new Map();list.forEach(x=>{const k=bedIdOf(x)||'';if(!m.has(k))m.set(k,[]);m.get(k).push(x)});
+    const keys=[...m.keys()];if(!urgent)keys.sort((a,b)=>natCmp(bed(a)?.name||'',bed(b)?.name||''));
+    return keys.map(k=>`<section class="bed-group"><h3 class="bed-group-head"><button class="bed-link" data-open-bed="${k}" type="button">${escape(bed(k)?.name||'Bed')}</button><span class="count">${m.get(k).length}</span></h3><div class="stack">${m.get(k).map(cardOf).join('')}</div></section>`).join('');
+  }
+  function bedStats(b,now){
+    const os=orders().filter(o=>o.bedId===b.id),ids=new Set(os.map(o=>o.id));
+    const live=admins().filter(a=>ids.has(a.orderId)&&a.status!=='Cancelled');
+    const pend=live.filter(a=>a.status==='Pending').sort(sortAdm);
+    return {os,live,pend,overdue:pend.filter(a=>localStamp(a.date,a.time)<now).length,given:live.filter(a=>a.status==='Given').length,docs:live.filter(a=>a.status==='Given'&&!a.documented).length,next:pend[0]};
+  }
+  function renderBeds(){
+    const grid=$('#bedGrid');if(!grid)return;
+    const now=new Date(),list=beds().map(b=>({b,s:bedStats(b,now)}));
+    list.sort((x,y)=>(y.s.overdue>0)-(x.s.overdue>0)||(x.s.next?1:2)-(y.s.next?1:2)||(x.s.next&&y.s.next?sortAdm(x.s.next,y.s.next):0)||natCmp(x.b.name,y.b.name));
+    grid.className=list.length?'bed-grid':'bed-grid empty';
+    grid.innerHTML=list.length?list.map(({b,s})=>{const o=s.next&&db.orders.find(q=>q.id===s.next.orderId);
+      return `<button class="bed-card${s.overdue?' has-overdue':''}" data-open-bed="${b.id}" type="button"><span class="bed-name">${escape(b.name)}</span><span class="bed-meta">${s.os.length} med${s.os.length===1?'':'s'} · ${s.live.length} dose${s.live.length===1?'':'s'}</span><span class="bed-chips">${s.overdue?`<span class="chip c-danger">${s.overdue} overdue</span>`:''}${s.pend.length?`<span class="chip c-pending">${s.pend.length} pending</span>`:''}${s.given?`<span class="chip c-given">${s.given} given</span>`:''}${s.docs?`<span class="chip c-doc">${s.docs} to document</span>`:''}</span><span class="bed-next">${s.next?`Next ${escape(fmtTime(s.next.time))} · ${escape(oName(o))}`:(s.os.length?'All doses done':'No meds yet')}</span></button>`}).join(''):'No beds yet. Tap “New bed” to start.';
+    const bd=openBedId&&bed(openBedId);
+    $('#bedsHome').hidden=!!bd;$('#bedDetail').hidden=!bd;
+    if(bd)$('#bedDetail').innerHTML=bedDetailHTML(bd,now);
+  }
+  function bedDetailHTML(b,now){
+    const s=bedStats(b,now);
+    const cards=s.os.map(o=>{const as=o.adminIds.map(i=>db.administrations.find(a=>a.id===i)).filter(Boolean).sort(sortAdm);
+      return `<div class="item med-card"><div class="item-main"><div class="item-title"><span>${escape(oName(o))} · ${escape(o.dose)} ${escape(o.unit)}</span></div><div class="item-sub">${escape(o.route||'Route not set')} · ${o.volume==null?'Volume unavailable':`${num(o.volume)} mL`} · ${escape(o.frequency||'')}</div><div class="dose-chips">${as.map(a=>{const late=a.status==='Pending'&&localStamp(a.date,a.time)<now;return `<label class="dose-chip st-${a.status.replace(/\s+/g,'-')}${late?' late':''}"><input type="checkbox" data-given="${a.id}"${a.status==='Given'?' checked':''}${a.status==='Cancelled'?' disabled':''}><span>${escape(fmtTime(a.time))}</span><small>${a.date===today()?'Today':escape(fmtDate(a.date))}${a.status==='Given'||a.status==='Pending'||a.status==='Cancelled'?'':' · '+escape(a.status)}</small></label>`}).join('')}</div></div><div class="item-actions"><button class="small-btn" data-edit-order="${o.id}">Edit</button><button class="small-btn" data-delete-order="${o.id}">Delete</button></div></div>`}).join('');
+    return `<div class="section-head"><div><button class="text-btn back-btn" data-back-beds type="button">← Beds</button><h2>${escape(b.name)}</h2></div><button class="btn btn-primary" data-add-to-bed="${b.id}" type="button">＋ Add meds</button></div><div class="bed-actions"><button class="small-btn" data-rename-bed="${b.id}" type="button">Rename</button><button class="small-btn" data-delete-bed="${b.id}" type="button">Delete bed</button></div><div class="stack${cards?'':' empty'}">${cards||'No meds on this bed yet.'}</div>`;
+  }
   function relTime(ms){const m=Math.max(1,Math.round(Math.abs(ms)/60000));if(m<60)return `${m} min`;const h=Math.floor(m/60),r=m%60;return r?`${h} h ${r} min`:`${h} h`}
   function dueCard(a,now){
     const o=db.orders.find(x=>x.id===a.orderId),b=bed(o?.bedId),at=localStamp(a.date,a.time),late=at<now;
@@ -164,6 +196,22 @@
   });
   function setDocumented(id,v){const a=db.administrations.find(x=>x.id===id);if(!a)return;a.documented=v;a.documentedAt=v?(a.documentedAt||new Date().toISOString()):null;save();if(v)toast('Marked as documented')}
 
+
+  // Beds: open / add meds / rename / delete
+  document.addEventListener('click',e=>{
+    const t=e.target.closest('[data-open-bed],[data-back-beds],[data-add-to-bed],[data-rename-bed],[data-delete-bed]');if(!t)return;const d=t.dataset;
+    if(d.openBed){openBedId=d.openBed;show('beds');openBedId=d.openBed;renderBeds();window.scrollTo(0,0)}
+    else if(t.hasAttribute('data-back-beds')){openBedId=null;renderBeds()}
+    else if(d.addToBed)openOrder(null,d.addToBed);
+    else if(d.renameBed)openBedForm(d.renameBed);
+    else if(d.deleteBed){const b=bed(d.deleteBed);if(orders().some(o=>o.bedId===b.id))return toast('Delete or move this bed’s meds first');if(confirm(`Delete ${b.name}?`)){db.beds=db.beds.filter(x=>x.id!==b.id);openBedId=null;save()}}
+  });
+  function openBedForm(id){if(!active())return toast('Create a ward session first');const f=$('#bedForm'),b=bed(id);f.reset();f.elements.id.value=id||'';f.elements.name.value=b?.name||'';$('#bedDialogTitle').textContent=b?'Rename bed':'New bed';dlg('bedDialog').showModal()}
+  $('#addBedBtn').onclick=()=>openBedForm();
+  $('#bedForm').onsubmit=e=>{e.preventDefault();const x=e.target.elements,name=x.name.value.trim();if(!name)return;
+    const dup=beds().find(b=>b.name.toLowerCase()===name.toLowerCase()&&b.id!==x.id.value);if(dup)return toast('That bed already exists');
+    let b=bed(x.id.value);if(b)b.name=name;else{b={id:uid(),sessionId:db.activeSessionId,name,notes:''};db.beds.push(b);openBedId=b.id}
+    save();dlg('bedDialog').close();toast(x.id.value?'Bed renamed':'Bed added')};
   // Post-splash session chooser screen
   const gateEl=$('#sessionGate');
   function renderSessionGate(){
@@ -202,7 +250,7 @@
   $('#gateCreateBtn').onclick=()=>{closeSessionGate();openSessions()};
 
   // Sessions modal
-  $('#sessionBtn')&&( $('#sessionBtn').onclick=openSessions );$('#bottomSessionBtn').onclick=openSessions;function openSessions(){renderSessions();dlg('sessionDialog').showModal()}
+  $('#sessionBtn')&&( $('#sessionBtn').onclick=openSessions );function openSessions(){renderSessions();dlg('sessionDialog').showModal()}
   dlg('sessionDialog').addEventListener('click',e=>{if(e.target===dlg('sessionDialog'))dlg('sessionDialog').close()});
   function renderSessions(){$('#sessionList').innerHTML=db.sessions.length?db.sessions.map(s=>`<div class="item"><div class="item-main"><div class="item-title"><span>${escape(s.name)}</span> ${s.id===db.activeSessionId?'<span class="pill Given">Active</span>':''}</div><div class="item-sub">${escape(s.ward||'Ward not specified')} · ${db.beds.filter(b=>b.sessionId===s.id).length} beds</div></div><div class="item-actions"><button class="small-btn" data-switch-session="${s.id}">Open</button></div></div>`).join(''):'<div class="empty">No sessions created.</div>';$$('[data-switch-session]').forEach(b=>b.onclick=()=>{db.activeSessionId=b.dataset.switchSession;save();renderSessions();toast('Active session changed')})}
   $('#sessionForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),s={id:uid(),name:f.get('name').trim()||'Untitled session',ward:f.get('ward').trim(),start:f.get('start'),end:f.get('end'),planned:Number(f.get('planned')||0),notes:f.get('notes')};db.sessions.push(s);db.activeSessionId=s.id;save();e.target.reset();dlg('sessionDialog').close();toast('Ward session created')};
@@ -398,7 +446,7 @@
     let h=l.length>1?Math.round((t(l[1])-t(l[0]))/36e3)/100:24;if(!(h>0))h=24;
     return {date:l[0]?.date||today(),time:l[0]?.time||'',freq:[6,8,12].includes(h)?String(h):'custom',customHours:h,count:l.length||1};
   }
-  function openOrder(id){
+  function openOrder(id,preBed){
     if(!active())return toast('Create a ward session first');
     editingOrder=id||null;const o=db.orders.find(x=>x.id===id),f=$('#orderForm'),x=f.elements;
     f.reset();x.id.value=id||'';chosen={bedId:'',newName:''};
@@ -411,7 +459,7 @@
       const s=deriveSched(o);x.sDate.value=s.date;setOrderTimeWheel(fmtTime(s.time)||'08:00 AM');x.freq.value=s.freq;x.customHours.value=s.customHours;x.count.value=s.count;
     }else{x.sDate.value=today();setOrderTimeWheel('08:00 AM')}
     $('#orderDialogTitle').textContent=o?'Edit meds':'Add meds';
-    setStep(o?2:1);updateVolume();updateSched();dlg('orderDialog').showModal();
+    if(!o&&preBed&&bed(preBed)){chosen.bedId=preBed;x.bedId.value=preBed}setStep(o||chosen.bedId?2:1);updateVolume();updateSched();dlg('orderDialog').showModal();
   }
   $('#bedNext').onclick=()=>{
     const x=F(),name=x.newBed.value.trim();
@@ -524,9 +572,6 @@
   // Theme follows device preference until the user explicitly toggles it.
   const themeKey='medsTrackerTheme',pref=window.matchMedia('(prefers-color-scheme: dark)');function applyTheme(mode){document.documentElement.dataset.theme=mode;document.querySelector('meta[name="theme-color"]')?.setAttribute('content',mode==='dark'?'#010409':'#f6f8fa');$('#themeToggle').textContent=mode==='dark'?'☀':'◐';$('#themeToggle').title=mode==='dark'?'Switch to light mode':'Switch to dark mode';}applyTheme(localStorage.getItem(themeKey)|| (pref.matches?'dark':'light'));$('#themeToggle').onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';localStorage.setItem(themeKey,next);applyTheme(next)};pref.addEventListener('change',e=>{if(!localStorage.getItem(themeKey))applyTheme(e.matches?'dark':'light')});
   // ---- Hamburger menu (sections)
-  const navDrawer=$('#navDrawer');
-  $('#menuBtn').onclick=()=>navDrawer.showModal();
-  navDrawer.addEventListener('click',e=>{if(e.target===navDrawer||e.target.closest('[data-view]'))navDrawer.close()});
 
   // ---- Basic login (a lock for this device only; real accounts need the backend)
   const AUTH_KEY='medsTracker.auth.v1',REMEMBER_KEY='medsTracker.remember.v1',UNLOCKED_KEY='medsTracker.unlocked';

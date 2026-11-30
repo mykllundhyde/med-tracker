@@ -287,8 +287,10 @@ button, input, select, textarea {
   color: var(--fg-on-emphasis);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .btn-primary:hover {
   background: var(--btn-primary-hover);
+}
 }
 
 .btn-primary:active {
@@ -301,9 +303,11 @@ button, input, select, textarea {
   color: var(--btn-fg);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .btn-light:hover,
 .btn-outline:hover {
   background: var(--btn-hover);
+}
 }
 
 .btn-danger {
@@ -312,9 +316,11 @@ button, input, select, textarea {
   border-color: var(--btn-border);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .btn-danger:hover {
   background: var(--danger-subtle);
   border-color: var(--danger-border);
+}
 }
 
 .full {
@@ -333,8 +339,10 @@ button, input, select, textarea {
   cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .icon-btn:hover {
   background: var(--btn-hover);
+}
 }
 
 .small-btn {
@@ -348,8 +356,10 @@ button, input, select, textarea {
   cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .small-btn:hover {
   background: var(--btn-hover);
+}
 }
 
 .text-btn {
@@ -361,8 +371,10 @@ button, input, select, textarea {
   cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .text-btn:hover {
   text-decoration: underline;
+}
 }
 
 .view {
@@ -609,9 +621,11 @@ hr {
   border-bottom: 0;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .suggest-item:hover,
 .suggest-item.active {
   background: var(--accent-subtle);
+}
 }
 
 .suggest-name {
@@ -870,9 +884,11 @@ hr {
   cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .close:hover {
   background: var(--btn-hover);
   color: var(--fg);
+}
 }
 
 dialog {
@@ -1086,8 +1102,10 @@ dialog form {
   cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .time-box:hover {
   background: var(--canvas-subtle);
+}
 }
 
 .time-box[aria-expanded="true"] {
@@ -1334,8 +1352,10 @@ dialog.nav-drawer {
   cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .nav-item:hover {
   background: var(--neutral-subtle);
+}
 }
 
 .nav-item:focus-visible {
@@ -1565,3 +1585,85 @@ body.locked .mobile-nav {
     font-size: 12px;
   }
 }
+
+
+/* =====================================================================
+   v2.0 refresh: beds-first workflow, native-feeling mobile shell
+   (touch, safe-area, press feedback and motion follow the emil skills)
+   ===================================================================== */
+:root{--ease-out:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1);--radius-lg:14px}
+html{-webkit-tap-highlight-color:transparent;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{min-height:100dvh;overscroll-behavior:none}
+button,[data-view],label.chk,.dose-chip{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+@media (pointer:coarse){input,select,textarea{font-size:16px}}
+.topbar{padding-top:max(14px,env(safe-area-inset-top));position:sticky;top:0;z-index:6;backdrop-filter:saturate(1.4) blur(10px);background:color-mix(in srgb,var(--header-bg) 88%,transparent)}
+.session-chip{display:inline-flex;align-items:center;gap:6px;max-width:150px;height:36px;padding:0 12px;border:1px solid var(--btn-border);border-radius:999px;background:var(--btn-bg);color:var(--btn-fg);font:500 13px var(--font-ui);cursor:pointer;white-space:nowrap}
+.session-chip span{overflow:hidden;text-overflow:ellipsis}
+.topbar .icon-btn{min-width:40px;min-height:40px;border-radius:12px}
+.topbar .icon-btn.active{color:var(--accent)}
+.top-actions{gap:6px}
+/* press feedback: fast, ease-out, transform only */
+.btn,.small-btn,.icon-btn,.bed-card,.dose-chip,.chk,.mobile-nav button,.tabs button,.session-chip{transition:transform 140ms var(--ease-out),background-color 140ms ease,border-color 140ms ease}
+.btn:active,.small-btn:active,.icon-btn:active,.bed-card:active,.dose-chip:active,.chk:active,.mobile-nav button:active,.session-chip:active{transform:scale(.97)}
+.btn,.small-btn{min-height:40px;border-radius:10px}
+/* desktop tabs */
+.tabs{display:flex;gap:4px;padding:8px max(20px,calc((100% - 1040px)/2)) 0;border-bottom:1px solid var(--border);background:var(--canvas-subtle);position:sticky;top:61px;z-index:5}
+.tabs button{border:0;background:transparent;color:var(--fg-muted);font:500 14px var(--font-ui);padding:10px 14px;border-bottom:2px solid transparent;cursor:pointer}
+.tabs button.active{color:var(--fg);border-bottom-color:var(--tab-underline);font-weight:600}
+.badge.pcount{margin-left:4px}
+/* tab switches are frequent: opacity only, very short */
+.view.active{animation:viewIn 120ms ease-out}
+@keyframes viewIn{from{opacity:.4}to{opacity:1}}
+/* bed grid + cards */
+.bed-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.bed-grid.empty{display:block}
+.bed-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:14px 14px 14px 18px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--canvas);color:var(--fg);font-family:var(--font-ui);cursor:pointer;position:relative;overflow:hidden;box-shadow:var(--shadow-soft)}
+.bed-card::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--border)}
+.bed-card.has-overdue::before{background:var(--danger)}
+.bed-name{font:600 18px var(--font-head,var(--font-ui))}
+.bed-meta{font-size:13px;color:var(--fg-muted)}
+.bed-chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--border)}
+.c-danger{background:var(--danger-subtle);color:var(--danger);border-color:var(--danger-border)}
+.c-pending{background:var(--attention-subtle);color:var(--attention);border-color:var(--attention-border)}
+.c-given{background:var(--success-subtle);color:var(--success);border-color:var(--success-border)}
+.c-doc{background:var(--accent-subtle);color:var(--accent);border-color:var(--accent-border)}
+.bed-next{font-size:13px;color:var(--fg-muted)}
+/* bed groups */
+.bed-group{margin-bottom:18px}
+.bed-group-head{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:600 15px var(--font-ui)}
+.bed-link{border:0;background:none;padding:0;color:var(--fg);font:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:4px}
+.count{font-size:12px;font-weight:600;color:var(--fg-muted);background:var(--neutral-subtle);border-radius:999px;padding:1px 8px}
+.bed-group .item-bed,.bed-group .item-slash{display:none}
+.bed-actions{display:flex;gap:8px;margin:0 0 14px}
+.back-btn{padding:0;margin-bottom:4px}
+/* per-dose chips: tap to mark Given */
+.dose-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.dose-chip{display:flex;flex-direction:column;min-width:84px;padding:8px 12px;border:1px solid var(--border);border-radius:12px;background:var(--canvas-subtle);cursor:pointer;font-size:14px;font-weight:600}
+.dose-chip input{position:absolute;opacity:0;pointer-events:none}
+.dose-chip small{font-weight:500;font-size:11px;color:var(--fg-muted)}
+.dose-chip.st-Given{background:var(--success-subtle);border-color:var(--success-border);color:var(--success)}
+.dose-chip.st-Cancelled,.dose-chip.st-Withheld,.dose-chip.st-Not-Given{opacity:.6}
+.dose-chip.late{background:var(--danger-subtle);border-color:var(--danger-border);color:var(--danger)}
+/* bigger Given control on due rows */
+.chk{min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:var(--canvas);align-items:center}
+.item{border-radius:12px}
+/* mobile shell */
+@media (max-width:650px){
+  .tabs{display:none}
+  .session-chip{display:inline-flex;max-width:112px}
+  .top-actions #backupBtn,.top-actions #logoutBtn{display:none}
+  .bed-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .bed-name{font-size:16px}
+  .mobile-nav{backdrop-filter:blur(14px);background:color-mix(in srgb,var(--canvas-subtle) 90%,transparent);padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .mobile-nav button{min-height:48px;position:relative}
+  .mobile-nav .badge{position:absolute;top:2px;right:calc(50% - 22px);font-style:normal;font-size:10px;min-width:16px;padding:0 4px}
+  .mobile-nav .nav-new span{background:var(--btn-primary-bg);color:#fff;width:44px;height:44px;border-radius:50%;margin-top:-18px;box-shadow:var(--shadow-float);display:inline-flex;align-items:center;justify-content:center}
+  /* dialogs become bottom sheets */
+  dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:92dvh;padding:18px 18px max(18px,env(safe-area-inset-bottom))}
+  dialog[open]{animation:sheetIn 280ms var(--ease-drawer)}
+  dialog::backdrop{animation:fadeIn 200ms ease-out}
+}
+@keyframes sheetIn{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){dialog[open],dialog::backdrop,.view.active{animation:none}.btn,.bed-card,.dose-chip{transition:none}}

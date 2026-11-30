@@ -1,6 +1,6 @@
 // Network-first service worker: always loads the newest files when online,
 // and falls back to the saved copy when offline.
-const CACHE = 'wmm-v6';
+const CACHE = 'wmm-v7';
 const FONT_CACHE = 'wmm-fonts-v1';
 const CORE = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icon.svg'];
 

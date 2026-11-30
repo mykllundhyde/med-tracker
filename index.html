@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f6f8fa" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <script>try{var t=localStorage.getItem('medsTrackerTheme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='dark'?'#010409':'#f6f8fa'}catch(e){}</script>
   <meta name="description" content="A personal ward medication schedule and administration tracker." />
   <link rel="manifest" href="manifest.webmanifest" />
@@ -60,19 +61,33 @@
   </section>
 
   <header class="topbar">
-    <div class="topbar-left"><button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="navDrawer">☰</button><div class="brand"><div class="progress-bars" id="givenBars" role="progressbar" aria-label="Meds given" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" title="No meds scheduled"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><h1>Meds tracker</h1></div></div>
-    <div class="top-actions"><button class="btn btn-light desktop-session-btn" id="sessionBtn">Sessions</button><button class="icon-btn" id="alertsBtn" aria-label="Alerts and alarms" title="Alerts off">🔕</button><button class="icon-btn theme-toggle" id="themeToggle" aria-label="Toggle color theme" title="Toggle theme">◐</button><button class="icon-btn" id="backupBtn" aria-label="Backup and restore" title="Backup / restore">⇧</button><button class="icon-btn" id="logoutBtn" aria-label="Log out" title="Log out">🔒</button></div>
+    <div class="topbar-left"><div class="brand"><div class="progress-bars" id="givenBars" role="progressbar" aria-label="Meds given" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" title="No meds scheduled"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><h1>Meds tracker</h1></div></div>
+    <div class="top-actions"><button class="session-chip" id="sessionBtn" type="button" aria-label="Switch ward session">▣ <span id="sessionChipName">Session</span></button><button class="icon-btn" id="alertsBtn" aria-label="Alerts and alarms" title="Alerts off">🔕</button><button class="icon-btn theme-toggle" id="themeToggle" aria-label="Toggle color theme" title="Toggle theme">◐</button><button class="icon-btn" id="libBtn" data-view="library" type="button" aria-label="Drug library" title="Drug library">☷</button><button class="icon-btn" id="backupBtn" aria-label="Backup and restore" title="Backup / restore">⇧</button><button class="icon-btn" id="logoutBtn" aria-label="Log out" title="Log out">🔒</button></div>
   </header>
+  <nav class="tabs" aria-label="Main navigation">
+    <button class="active" data-view="overview" type="button">Home</button>
+    <button data-view="beds" type="button">Beds</button>
+    <button data-view="schedule" type="button">Meds</button>
+    <button data-view="pending" type="button">Signed <span class="badge zero pcount">0</span></button>
+    <button data-view="library" type="button">Drug library</button>
+  </nav>
   <main class="shell">
     <section id="view-overview" class="view active">
-      <div class="section-head"><div><h2>Overview</h2></div><button class="btn btn-primary" id="newOrderBtn">＋ Add meds</button></div>
-      <div class="start-banner" id="startBanner" role="status" hidden>Click on “Add meds” to begin.</div>
+      <div class="section-head"><div><h2>Due now</h2></div><button class="btn btn-primary" id="newOrderBtn">＋ Add meds</button></div>
+      <div class="start-banner" id="startBanner" role="status" hidden>Start by adding a bed, then add its meds. <button class="text-btn" data-goto="beds" type="button">Go to Beds →</button></div>
       <div class="stats"><article class="stat"><span>Pending</span><strong id="statPending">0</strong></article><article class="stat"><span>Given</span><strong id="statGiven">0</strong></article><article class="stat"><span>Documented</span><strong id="statDocumented">0</strong></article><article class="stat stat-clock"><span id="clockDate">Now</span><strong id="dashboardClock" aria-label="Current time">--:--</strong></article></div>
-      <div class="due-panel card"><div class="card-head"><div><h3>Due in the next 2 hours</h3><p>Tick Given when administered, then mark it documented under Signed.</p></div><div class="card-head-tools"><button class="text-btn" data-goto="schedule">View all meds →</button></div></div><div id="dueList" class="stack empty">Nothing due soon.</div></div>
+      <div class="due-panel card"><div class="card-head"><div><h3>Overdue and due in 2 hours</h3><p>Tick Given when administered, then document it under Signed.</p></div><div class="card-head-tools"><button class="text-btn" data-goto="schedule">All meds →</button></div></div><div id="dueList" class="stack empty">Nothing due soon.</div></div>
       <div class="notice"><strong>Clinical safety reminder</strong><p>This is an arithmetic and record-keeping aid, not an official medication chart or prescribing system. Verify each med, product label, concentration, reconstitution, route and administration instruction independently. Do not enter identifiable patient information.</p></div>
     </section>
+    <section id="view-beds" class="view">
+      <div id="bedsHome">
+        <div class="section-head"><div><div class="eyebrow">WARD</div><h2>Beds</h2></div><button class="btn btn-primary" id="addBedBtn" type="button">＋ New bed</button></div>
+        <div id="bedGrid" class="bed-grid"></div>
+      </div>
+      <div id="bedDetail" hidden></div>
+    </section>
     <section id="view-schedule" class="view">
-      <div class="section-head"><div><div class="eyebrow">DOSE TRACKER</div><h2>Administration schedule</h2></div><button class="btn btn-primary" id="scheduleAddBtn">＋ Add meds</button></div>
+      <div class="section-head"><div><div class="eyebrow">BY BED</div><h2>All meds</h2></div><button class="btn btn-primary" id="scheduleAddBtn">＋ Add meds</button></div>
       <div class="subnav"><button class="text-btn" data-goto="orders">Edit or delete meds →</button></div>
       <div class="filters"><label>Date<input type="date" id="scheduleDate" /></label><label>Bed<select id="scheduleBed"><option value="">All beds</option></select></label><label>Status<select id="scheduleStatus"><option value="">All statuses</option><option>Pending</option><option>Given</option><option>Not Given</option><option>Withheld</option><option>Cancelled</option></select></label></div>
       <div id="scheduleList" class="stack empty">No administrations match these filters.</div>
@@ -83,7 +98,7 @@
       <div id="pendingList" class="stack empty">Nothing waiting for documentation.</div>
     </section>
     <section id="view-orders" class="view">
-      <div class="section-head"><div><div class="eyebrow">PRESCRIBED ITEMS</div><h2>Medication</h2></div><button class="btn btn-primary" id="ordersAddBtn">＋ Add meds</button></div>
+      <div class="section-head"><div><div class="eyebrow">BY BED</div><h2>Edit meds</h2></div><button class="btn btn-primary" id="ordersAddBtn">＋ Add meds</button></div>
       <div id="orderList" class="stack empty">No meds yet.</div>
     </section>
     <section id="view-library" class="view">
@@ -100,23 +115,13 @@
     <footer class="app-version">Ward Medication Manager · Version <span id="appVersion"></span></footer>
   </main>
   <nav class="mobile-nav" aria-label="Mobile navigation">
-    <button class="active" data-view="overview"><span>⌂</span>Home</button>
-    <button data-view="schedule"><span>◷</span>All Meds</button>
-    <button data-view="pending"><span>✓</span>Signed</button>
-    <button id="bottomNewBtn" class="nav-new"><span>＋</span>New</button>
-    <button data-view="library"><span>☷</span>Druglist</button>
-    <button id="bottomSessionBtn"><span>▣</span>Session</button>
+    <button class="active" data-view="overview" type="button"><span>⌂</span>Home</button>
+    <button data-view="beds" type="button"><span>▦</span>Beds</button>
+    <button id="bottomNewBtn" class="nav-new" type="button"><span>＋</span>Add</button>
+    <button data-view="schedule" type="button"><span>◷</span>Meds</button>
+    <button data-view="pending" type="button"><span>✓</span>Signed<i class="badge zero pcount">0</i></button>
   </nav>
-  <dialog id="navDrawer" class="nav-drawer" aria-label="Menu">
-    <div class="nav-head"><div><div class="eyebrow">MENU</div><div class="nav-title">Meds tracker</div></div><button class="close" type="button" aria-label="Close menu">×</button></div>
-    <nav class="nav-list" aria-label="Main navigation">
-      <button class="nav-item active" data-view="overview" type="button"><span class="nav-icon" aria-hidden="true">⌂</span>Home</button>
-      <button class="nav-item" data-view="schedule" type="button"><span class="nav-icon" aria-hidden="true">◷</span>All Meds</button>
-      <button class="nav-item" data-view="pending" type="button"><span class="nav-icon" aria-hidden="true">✓</span>Signed <span class="badge zero" id="pendingBadge">0</span></button>
-      <button class="nav-item" data-view="orders" type="button"><span class="nav-icon" aria-hidden="true">℞</span>Meds</button>
-      <button class="nav-item" data-view="library" type="button"><span class="nav-icon" aria-hidden="true">☷</span>Druglist</button>
-    </nav>
-  </dialog>
+  <dialog id="bedDialog"><form method="dialog" id="bedForm"><div class="modal-head"><h2 id="bedDialogTitle">New bed</h2><button class="close" type="button" aria-label="Close">×</button></div><label>Bed name<input name="name" placeholder="e.g. Bed 01" autocomplete="off" autocapitalize="words" enterkeyhint="done" required /></label><input type="hidden" name="id" /><button class="btn btn-primary full" type="submit">Save bed</button></form></dialog>
 
   <dialog id="alertsDialog" aria-labelledby="alertsTitle">
     <div class="modal-head"><div><div class="eyebrow">ALERTS &amp; ALARMS</div><h2 id="alertsTitle">Due meds alerts</h2></div><button class="close" type="button" aria-label="Close">×</button></div>
