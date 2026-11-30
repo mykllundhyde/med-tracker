@@ -1652,7 +1652,7 @@ button,[data-view],label.chk,.dose-chip{touch-action:manipulation;-webkit-user-s
 @media (max-width:650px){
   .tabs{display:none}
   .session-chip{display:inline-flex;max-width:112px}
-  .top-actions #backupBtn,.top-actions #logoutBtn{display:none}
+  
   .bed-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .bed-name{font-size:16px}
   .mobile-nav{backdrop-filter:blur(14px);background:color-mix(in srgb,var(--canvas-subtle) 90%,transparent);padding-bottom:max(8px,env(safe-area-inset-bottom))}
@@ -1667,3 +1667,54 @@ button,[data-view],label.chk,.dose-chip{touch-action:manipulation;-webkit-user-s
 @keyframes sheetIn{from{transform:translateY(100%)}to{transform:none}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){dialog[open],dialog::backdrop,.view.active{animation:none}.btn,.bed-card,.dose-chip{transition:none}}
+
+
+/* =====================================================================
+   v2.1: login removed; design pass (frontend-design, apple-design,
+   choreograph, break-ui, mobile-native)
+   ===================================================================== */
+/* labels above headings are noise: drop them (alarm keeps its marker) */
+.eyebrow:not(.alarm-eyebrow){display:none}
+/* grouped lists instead of a pile of identical cards */
+.bed-group .stack{gap:0;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--canvas)}
+.bed-group .item{border:0;border-radius:0;background:transparent;box-shadow:none}
+.bed-group .item+.item{border-top:1px solid var(--border-muted)}
+.bed-group .item.is-overdue{background:var(--danger-subtle)}
+.bed-card{border-radius:18px;box-shadow:none}
+.item{box-shadow:none}
+/* due rows: time first, set in the display face */
+.due-item{align-items:center;gap:14px}
+.due-when{display:flex;flex-direction:column;min-width:76px}
+.due-when strong{font:600 26px/1 var(--font-head);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.due-when small{font:600 11px var(--font-ui);margin-left:3px;color:var(--fg-muted);letter-spacing:.02em}
+.due-when span{font-size:12px;color:var(--fg-muted);margin-top:4px}
+.due-when .overdue-text{color:var(--danger);font-weight:600}
+.vol{font-weight:600;color:var(--fg)}
+/* tab content is used constantly: no entrance at all */
+.view.active{animation:none}
+/* worst-case data: long bed and drug names, many doses */
+.item-main,.bed-card,.bed-group-head{min-width:0}
+.item-title,.bed-name,.section-head h2,.med-card .item-title{overflow-wrap:anywhere;hyphens:auto}
+.bed-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bed-link{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.bed-next{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.dose-chips{max-height:40dvh;overflow:auto;overscroll-behavior:contain}
+button,.icon-btn{-webkit-touch-callout:none}
+@media (max-width:650px){.due-when{min-width:68px}.due-when strong{font-size:23px}}
+.bed-group{min-width:0;max-width:100%}
+.bed-link{min-width:0;flex:0 1 auto}
+.dose-chip{position:relative}
+.dose-chip input{left:0;top:0;width:1px;height:1px}
+.due-when span{white-space:nowrap}
+.topbar h1{white-space:nowrap}
+@media (max-width:650px){
+  .topbar{gap:8px;padding-left:14px;padding-right:12px}
+  .topbar h1{font-size:17px}
+  .topbar .icon-btn{min-width:36px;min-height:36px;padding:0}
+  .top-actions{gap:4px}
+  .session-chip{max-width:92px;padding:0 10px;height:34px}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stat-clock{grid-column:1/-1;order:-1;padding:10px 14px}
+  .stat{padding:10px 12px}
+  .stat strong{font-size:22px}
+}

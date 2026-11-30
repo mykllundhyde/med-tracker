@@ -3,7 +3,7 @@
   const SEEDED_KEY='wardMedicationManager.seeded.v1';
   const LIB_NAME_KEY='wardMedicationManager.libraryName.v1';
   const DEFAULT_LIBRARY_NAME='nha-epu';
-  const APP_VERSION='2.0.0'; // change this every time you publish an update
+  const APP_VERSION='2.1.0'; // change this every time you publish an update
   const DEFAULT_DRUGS=[
     {id:'drug-phenytoin',name:'Phenytoin (IV infusion)',description:'250 mg in 5 mL ampoule',concentration:50,concUnit:'mg/mL',route:'IV',notes:'Dilute in 0.9% NaCl only; slow IV'},
     {id:'drug-ceftriaxone',name:'Ceftriaxone',description:'1 g reconstituted to 10 mL',concentration:100,concUnit:'mg/mL',route:'IV',notes:''},
@@ -90,7 +90,7 @@
   const concUnitFor=(unit,matchedDrug)=>matchedDrug?.concUnit||(unit==='MU'?'MU/mL':'mg/mL');
 
   function show(view){if(view!=='beds')openBedId=null;renderBeds();$$('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));$$('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===view));window.scrollTo({top:0,behavior:'smooth'})}
-  $$('[data-view]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.view==='beds')openBedId=null;show(b.dataset.view)}));$$('[data-goto]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.goto)));
+  $$('[data-view]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.view==='beds')openBedId=null;b.closest('dialog')?.close();show(b.dataset.view)}));$$('[data-goto]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.goto)));
 
   function render(){
     const s=active();
@@ -152,7 +152,7 @@
     list.sort((x,y)=>(y.s.overdue>0)-(x.s.overdue>0)||(x.s.next?1:2)-(y.s.next?1:2)||(x.s.next&&y.s.next?sortAdm(x.s.next,y.s.next):0)||natCmp(x.b.name,y.b.name));
     grid.className=list.length?'bed-grid':'bed-grid empty';
     grid.innerHTML=list.length?list.map(({b,s})=>{const o=s.next&&db.orders.find(q=>q.id===s.next.orderId);
-      return `<button class="bed-card${s.overdue?' has-overdue':''}" data-open-bed="${b.id}" type="button"><span class="bed-name">${escape(b.name)}</span><span class="bed-meta">${s.os.length} med${s.os.length===1?'':'s'} · ${s.live.length} dose${s.live.length===1?'':'s'}</span><span class="bed-chips">${s.overdue?`<span class="chip c-danger">${s.overdue} overdue</span>`:''}${s.pend.length?`<span class="chip c-pending">${s.pend.length} pending</span>`:''}${s.given?`<span class="chip c-given">${s.given} given</span>`:''}${s.docs?`<span class="chip c-doc">${s.docs} to document</span>`:''}</span><span class="bed-next">${s.next?`Next ${escape(fmtTime(s.next.time))} · ${escape(oName(o))}`:(s.os.length?'All doses done':'No meds yet')}</span></button>`}).join(''):'No beds yet. Tap “New bed” to start.';
+      return `<button class="bed-card${s.overdue?' has-overdue':''}" data-open-bed="${b.id}" type="button"><span class="bed-name">${escape(b.name)}</span><span class="bed-meta">${s.os.length} med${s.os.length===1?'':'s'}, ${s.live.length} dose${s.live.length===1?'':'s'}</span><span class="bed-chips">${s.overdue?`<span class="chip c-danger">${s.overdue} overdue</span>`:''}${s.pend.length?`<span class="chip c-pending">${s.pend.length} pending</span>`:''}${s.given?`<span class="chip c-given">${s.given} given</span>`:''}${s.docs?`<span class="chip c-doc">${s.docs} to document</span>`:''}</span><span class="bed-next">${s.next?`Next at ${escape(fmtTime(s.next.time))}: ${escape(oName(o))}`:(s.os.length?'All doses done':'No meds yet')}</span></button>`}).join(''):'No beds yet. Tap “New bed” to start.';
     const bd=openBedId&&bed(openBedId);
     $('#bedsHome').hidden=!!bd;$('#bedDetail').hidden=!bd;
     if(bd)$('#bedDetail').innerHTML=bedDetailHTML(bd,now);
@@ -165,9 +165,9 @@
   }
   function relTime(ms){const m=Math.max(1,Math.round(Math.abs(ms)/60000));if(m<60)return `${m} min`;const h=Math.floor(m/60),r=m%60;return r?`${h} h ${r} min`:`${h} h`}
   function dueCard(a,now){
-    const o=db.orders.find(x=>x.id===a.orderId),b=bed(o?.bedId),at=localStamp(a.date,a.time),late=at<now;
-    const rel=late?`<span class="overdue-text">Overdue by ${relTime(now-at)}</span>`:`<span>Due in ${relTime(at-now)}</span>`;
-    return `<div class="item due-item${late?' is-overdue':''}"><div class="item-main"><div class="item-title">${bedTag(b)}<span>${escape(oName(o))} · ${escape(o?.dose??'')} ${escape(o?.unit||'mg')}${o?.volume==null?'':` · ${num(o.volume)} mL`}</span></div><div class="item-sub">${fmtDate(a.date)} at ${escape(fmtTime(a.time))} · ${escape(o?.route||'Route not set')}</div><div class="item-sub">${rel}</div></div><div class="item-actions"><span class="due-label${late?' overdue':''}">${late?'OVERDUE':'DUE SOON'}</span><label class="chk"><input type="checkbox" data-given="${a.id}"> Given</label></div></div>`;
+    const o=db.orders.find(x=>x.id===a.orderId),b=bed(o?.bedId),at=localStamp(a.date,a.time),late=at<now,[tm,ap]=fmtTime(a.time).split(' ');
+    const rel=late?`${relTime(now-at)} late`:`in ${relTime(at-now)}`;
+    return `<div class="item due-item${late?' is-overdue':''}"><div class="due-when"><strong>${escape(tm)}<small>${escape(ap||'')}</small></strong><span class="${late?'overdue-text':''}">${rel}</span></div><div class="item-main"><div class="item-title">${bedTag(b)}<span>${escape(oName(o))}, ${escape(o?.dose??'')} ${escape(o?.unit||'mg')}</span></div><div class="item-sub">${o?.volume==null?'':`<b class="vol">${num(o.volume)} mL</b> `}${escape(o?.route||'Route not set')}${a.date!==today()?', '+fmtDate(a.date):''}</div></div><div class="item-actions"><label class="chk"><input type="checkbox" data-given="${a.id}"> Given</label></div></div>`;
   }
 
   function adminCard(a,pd=false){
@@ -573,58 +573,9 @@
   const themeKey='medsTrackerTheme',pref=window.matchMedia('(prefers-color-scheme: dark)');function applyTheme(mode){document.documentElement.dataset.theme=mode;document.querySelector('meta[name="theme-color"]')?.setAttribute('content',mode==='dark'?'#010409':'#f6f8fa');$('#themeToggle').textContent=mode==='dark'?'☀':'◐';$('#themeToggle').title=mode==='dark'?'Switch to light mode':'Switch to dark mode';}applyTheme(localStorage.getItem(themeKey)|| (pref.matches?'dark':'light'));$('#themeToggle').onclick=()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';localStorage.setItem(themeKey,next);applyTheme(next)};pref.addEventListener('change',e=>{if(!localStorage.getItem(themeKey))applyTheme(e.matches?'dark':'light')});
   // ---- Hamburger menu (sections)
 
-  // ---- Basic login (a lock for this device only; real accounts need the backend)
-  const AUTH_KEY='medsTracker.auth.v1',REMEMBER_KEY='medsTracker.remember.v1',UNLOCKED_KEY='medsTracker.unlocked';
-  const loginGate=$('#loginGate'),loginForm=$('#loginForm');
-  let locked=true;document.body.classList.add('locked');
-  const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))),unb64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
-  async function hashPw(pw,saltB64,iter=150000){
-    const salt=saltB64?unb64(saltB64):crypto.getRandomValues(new Uint8Array(16));
-    const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
-    const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},key,256);
-    return {salt:b64(salt),hash:b64(bits),iter};
-  }
-  const getAuth=()=>{try{return JSON.parse(localStorage.getItem(AUTH_KEY))}catch{return null}};
-  const isUnlocked=()=>sessionStorage.getItem(UNLOCKED_KEY)==='1'||localStorage.getItem(REMEMBER_KEY)==='1';
-  const loginErr=m=>{const el=$('#loginError');el.textContent=m||'';el.hidden=!m};
-  function showLogin(){
-    const creating=!getAuth(),f=loginForm.elements;
-    locked=true;document.body.classList.add('locked');
-    $$('dialog[open]').forEach(d=>d.close());gateEl.hidden=true;
-    $('#loginTitle').textContent=creating?'Create your login':'Log in';
-    $('#loginHint').textContent=creating?'Choose a username and password for this device. You will use them each time you open the app.':'Enter your username and password to continue.';
-    $('#loginConfirmWrap').hidden=!creating;f.confirm.required=creating;
-    f.password.autocomplete=creating?'new-password':'current-password';
-    $('#loginSubmit').textContent=creating?'Create login':'Log in';
-    $('#loginForgot').hidden=creating;
-    loginErr('');loginForm.reset();loginGate.hidden=false;
-    setTimeout(()=>f.username.focus(),60);
-  }
-  function unlockApp(){locked=false;loginGate.hidden=true;document.body.classList.remove('locked');openSessionGate();alertTick();syncWake()}
-  function logout(){sessionStorage.removeItem(UNLOCKED_KEY);localStorage.removeItem(REMEMBER_KEY);stopRinging();showLogin()}
-  loginForm.onsubmit=async e=>{
-    e.preventDefault();loginErr('');
-    const f=loginForm.elements,user=f.username.value.trim(),pw=f.password.value,auth=getAuth();
-    if(!(window.crypto&&crypto.subtle))return loginErr('This browser cannot create a secure login here. Open the app over HTTPS.');
-    if(!auth){
-      if(user.length<3)return loginErr('Choose a username of at least 3 characters.');
-      if(pw.length<6)return loginErr('Choose a password of at least 6 characters.');
-      if(pw!==f.confirm.value)return loginErr('The two passwords do not match.');
-      localStorage.setItem(AUTH_KEY,JSON.stringify({user:user.toLowerCase(),...await hashPw(pw)}));
-    }else{
-      const h=await hashPw(pw,auth.salt,auth.iter);
-      if(user.toLowerCase()!==auth.user||h.hash!==auth.hash){await new Promise(r=>setTimeout(r,700));f.password.value='';return loginErr('Incorrect username or password.')}
-    }
-    sessionStorage.setItem(UNLOCKED_KEY,'1');
-    if(f.remember.checked)localStorage.setItem(REMEMBER_KEY,'1');else localStorage.removeItem(REMEMBER_KEY);
-    unlockApp();
-  };
-  $('#loginForgot').onclick=()=>{
-    if(!confirm('Forgot your password? The only way to reset it is to erase ALL data stored on this device (sessions, meds, drug library and login). Erase everything and start again?'))return;
-    Object.keys(localStorage).filter(k=>(k.startsWith('wardMedicationManager')||k.startsWith('medsTracker'))&&k!=='medsTrackerTheme').forEach(k=>localStorage.removeItem(k));
-    sessionStorage.clear();location.reload();
-  };
-  $('#logoutBtn').onclick=logout;
+  // No login: clear any credentials saved by earlier versions.
+  ['medsTracker.auth.v1','medsTracker.remember.v1','medsTracker.unlocked'].forEach(k=>{localStorage.removeItem(k);sessionStorage.removeItem(k)});
+  const locked=false;
 
   // ---- Alerts & alarms for due meds (work while the app is open or running in the background)
   const ALERTS_KEY='medsTracker.alerts.v1',ASTATE_KEY='medsTracker.alertState.v1';
@@ -761,13 +712,13 @@
   setInterval(alertTick,2000);
   syncAlertsUI();
 
-  // Splash screen (1.5s cycle) followed by the login, then the session selection screen.
+  // Splash screen (1.5s cycle) followed by the session selection screen.
   const splash=$('#splash');
   setTimeout(()=>{
     splash?.classList.add('hide');
     setTimeout(()=>{
       splash?.remove();
-      if(getAuth()&&isUnlocked())unlockApp();else showLogin();
+      openSessionGate();alertTick();
     },420);
   },1500);
   // Avoid browser focus zoom on small devices and ensure fields relinquish focus on outside taps.

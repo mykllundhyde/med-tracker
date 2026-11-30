@@ -31,23 +31,7 @@
     </div>
   </div>
 
-  <section id="loginGate" class="session-gate login-gate" aria-label="Log in" hidden>
-    <form class="session-gate-card login-card" id="loginForm" novalidate>
-      <div class="login-brand">Meds tracker</div>
-      <h2 id="loginTitle">Log in</h2>
-      <p class="muted" id="loginHint"></p>
-      <label>Username<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required /></label>
-      <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
-      <label id="loginConfirmWrap" hidden>Confirm password<input name="confirm" type="password" autocomplete="new-password" /></label>
-      <div class="login-error" id="loginError" role="alert" hidden></div>
-      <button class="btn btn-primary full" id="loginSubmit" type="submit">Log in</button>
-      <label class="check"><input type="checkbox" name="remember" /> Keep me logged in on this device</label>
-      <button class="text-btn" id="loginForgot" type="button" hidden>Forgot password?</button>
-      <p class="muted small">This login locks the app on this device only. Your data stays on this device and is not stored on a server.</p>
-    </form>
-  </section>
-
-  <section id="sessionGate" class="session-gate" aria-label="Choose ward session" hidden>
+    <section id="sessionGate" class="session-gate" aria-label="Choose ward session" hidden>
     <div class="session-gate-card">
       <div class="eyebrow">SESSION SELECTION</div>
       <h2>Choose a ward session</h2>
@@ -62,21 +46,20 @@
 
   <header class="topbar">
     <div class="topbar-left"><div class="brand"><div class="progress-bars" id="givenBars" role="progressbar" aria-label="Meds given" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" title="No meds scheduled"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><h1>Meds tracker</h1></div></div>
-    <div class="top-actions"><button class="session-chip" id="sessionBtn" type="button" aria-label="Switch ward session">▣ <span id="sessionChipName">Session</span></button><button class="icon-btn" id="alertsBtn" aria-label="Alerts and alarms" title="Alerts off">🔕</button><button class="icon-btn theme-toggle" id="themeToggle" aria-label="Toggle color theme" title="Toggle theme">◐</button><button class="icon-btn" id="libBtn" data-view="library" type="button" aria-label="Drug library" title="Drug library">☷</button><button class="icon-btn" id="backupBtn" aria-label="Backup and restore" title="Backup / restore">⇧</button><button class="icon-btn" id="logoutBtn" aria-label="Log out" title="Log out">🔒</button></div>
+    <div class="top-actions"><button class="session-chip" id="sessionBtn" type="button" aria-label="Switch ward session">▣ <span id="sessionChipName">Session</span></button><button class="icon-btn" id="alertsBtn" aria-label="Alerts and alarms" title="Alerts off">🔕</button><button class="icon-btn theme-toggle" id="themeToggle" aria-label="Toggle color theme" title="Toggle theme">◐</button><button class="icon-btn" id="backupBtn" aria-label="Settings and backup" title="Settings and backup">⚙</button></div>
   </header>
   <nav class="tabs" aria-label="Main navigation">
     <button class="active" data-view="overview" type="button">Home</button>
     <button data-view="beds" type="button">Beds</button>
     <button data-view="schedule" type="button">Meds</button>
     <button data-view="pending" type="button">Signed <span class="badge zero pcount">0</span></button>
-    <button data-view="library" type="button">Drug library</button>
   </nav>
   <main class="shell">
     <section id="view-overview" class="view active">
       <div class="section-head"><div><h2>Due now</h2></div><button class="btn btn-primary" id="newOrderBtn">＋ Add meds</button></div>
-      <div class="start-banner" id="startBanner" role="status" hidden>Start by adding a bed, then add its meds. <button class="text-btn" data-goto="beds" type="button">Go to Beds →</button></div>
+      <div class="start-banner" id="startBanner" role="status" hidden>Start by adding a bed, then add its meds. <button class="text-btn" data-goto="beds" type="button">Go to Beds</button></div>
       <div class="stats"><article class="stat"><span>Pending</span><strong id="statPending">0</strong></article><article class="stat"><span>Given</span><strong id="statGiven">0</strong></article><article class="stat"><span>Documented</span><strong id="statDocumented">0</strong></article><article class="stat stat-clock"><span id="clockDate">Now</span><strong id="dashboardClock" aria-label="Current time">--:--</strong></article></div>
-      <div class="due-panel card"><div class="card-head"><div><h3>Overdue and due in 2 hours</h3><p>Tick Given when administered, then document it under Signed.</p></div><div class="card-head-tools"><button class="text-btn" data-goto="schedule">All meds →</button></div></div><div id="dueList" class="stack empty">Nothing due soon.</div></div>
+      <div class="due-panel card"><div class="card-head"><div><h3>Overdue and due in 2 hours</h3><p>Tick Given when administered, then document it under Signed.</p></div><div class="card-head-tools"><button class="text-btn" data-goto="schedule">All meds</button></div></div><div id="dueList" class="stack empty">Nothing due soon.</div></div>
       <div class="notice"><strong>Clinical safety reminder</strong><p>This is an arithmetic and record-keeping aid, not an official medication chart or prescribing system. Verify each med, product label, concentration, reconstitution, route and administration instruction independently. Do not enter identifiable patient information.</p></div>
     </section>
     <section id="view-beds" class="view">
@@ -88,7 +71,7 @@
     </section>
     <section id="view-schedule" class="view">
       <div class="section-head"><div><div class="eyebrow">BY BED</div><h2>All meds</h2></div><button class="btn btn-primary" id="scheduleAddBtn">＋ Add meds</button></div>
-      <div class="subnav"><button class="text-btn" data-goto="orders">Edit or delete meds →</button></div>
+      <div class="subnav"><button class="text-btn" data-goto="orders">Edit or delete meds</button></div>
       <div class="filters"><label>Date<input type="date" id="scheduleDate" /></label><label>Bed<select id="scheduleBed"><option value="">All beds</option></select></label><label>Status<select id="scheduleStatus"><option value="">All statuses</option><option>Pending</option><option>Given</option><option>Not Given</option><option>Withheld</option><option>Cancelled</option></select></label></div>
       <div id="scheduleList" class="stack empty">No administrations match these filters.</div>
     </section>
@@ -154,7 +137,7 @@
       <div class="subhead">Step 1 · Bed</div>
       <label id="bedPickLabel">Select an existing bed<select name="bedId"></select></label>
       <label>Or create a new bed<input name="newBed" placeholder="e.g. Bed 01" autocomplete="off" /></label>
-      <button class="btn btn-primary full" id="bedNext" type="button">Continue to medication →</button>
+      <button class="btn btn-primary full" id="bedNext" type="button">Continue to medication</button>
       <button class="btn btn-outline full" type="button" data-cancel-dialog>Cancel</button>
     </div>
     <div id="stepMed" hidden>
@@ -194,7 +177,7 @@
     </div>
   </form></dialog>
   <dialog id="adminDialog"><form method="dialog" id="adminForm"><div class="modal-head"><h2>Update administration</h2><button class="close" type="button" aria-label="Close">×</button></div><div id="adminDetails" class="muted"></div><label>Status<select name="status"><option>Pending</option><option>Given</option><option>Not Given</option><option>Withheld</option><option>Cancelled</option></select></label><label><span>Documented separately</span><select name="documented"><option value="false">Not documented</option><option value="true">Documented</option></select></label><label>Notes / reason (optional)<textarea name="notes" rows="3"></textarea></label><input type="hidden" name="id" /><button class="btn btn-primary full" type="submit">Save update</button></form></dialog>
-  <dialog id="backupDialog"><form method="dialog" id="backupForm"><div class="modal-head"><h2>Backup & restore</h2><button class="close" type="button" aria-label="Close">×</button></div><p class="muted">Your records are stored in this browser on this device. Export a backup regularly. Clearing browser data or changing devices can remove access to local records.</p><button class="btn btn-primary full" id="exportBtn" type="button">Export backup (.json)</button><label class="file-label">Restore from backup<input type="file" id="importFile" accept="application/json,.json" /></label><button class="btn btn-danger full" id="clearBtn" type="button">Delete all local data</button></form></dialog>
+  <dialog id="backupDialog"><form method="dialog" id="backupForm"><div class="modal-head"><h2>Settings &amp; backup</h2><button class="close" type="button" aria-label="Close">×</button></div><p class="muted">Your records are stored in this browser on this device. Export a backup regularly. Clearing browser data or changing devices can remove access to local records.</p><button class="btn btn-outline full" data-view="library" type="button">Open drug library</button><button class="btn btn-primary full" id="exportBtn" type="button">Export backup (.json)</button><label class="file-label">Restore from backup<input type="file" id="importFile" accept="application/json,.json" /></label><button class="btn btn-danger full" id="clearBtn" type="button">Delete all local data</button></form></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>
