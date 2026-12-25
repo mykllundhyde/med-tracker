@@ -2,7 +2,7 @@
 
 A mobile-first, personal-use ward medication schedule and administration tracker. It is a static site (plain HTML, CSS and JavaScript, no build step) that works offline as an installable PWA.
 
-**Current version:** 1.10.0 
+**Current version:** 2.1.0 
 
 ## Features
 
@@ -41,11 +41,23 @@ This is not an official medication chart, prescribing system or clinical decisio
 
 ## New features
 
+### Version 2.1.0
+
+- **Login removed.** The app opens straight to session selection. Saved login details from earlier versions are cleared on first load.
+- **Drug library bar removed** from the header and tabs. The library (used by drug-name autocomplete) is still there: open it from ⚙ Settings & backup.
+- **Design pass:** due meds lead with the dose time, meds sit in grouped lists under each bed, section labels and arrows are gone, tab changes have no animation, and long bed or drug names no longer break the layout.
+
+### Version 2.0.0
+
+- **Beds tab:** a card per bed showing its meds, overdue/pending/given counts and the next due dose, most urgent bed first. Tap a bed to see its meds, mark doses Given with one tap, add meds straight to that bed, rename it or delete it (when empty).
+- **Meds arranged by bed:** Home (due now), All meds, Signed and Edit meds all group under bed headers.
+- **New navigation:** bottom tabs on phones (Home, Beds, Add, Meds, Signed), a tab row on desktop, session chip and drug library button in the header. The hamburger menu is gone.
+- **Native-feeling mobile shell:** safe-area aware, no sticky hover, 16px inputs, press feedback, dialogs as bottom sheets.
+
 ### Version 1.10.0
 - **☰ hamburger menu** at the top left of the header, listing Home, All Meds, Signed, Meds and Druglist. It replaces the old tab row, shows the pending count beside Signed, and a red dot on the button means meds are waiting under Signed. The phone bottom bar is still there.
 - **Untitled session is reused:** choosing **Skip & continue in untitled session** now opens the untitled session you already have instead of creating another one.
 - **Clearer Overview wording:** the Due in the next 2 hours banner now reads "Tick Given when administered, then mark it documented under Signed."
 
 ### Version 1.9.0
-- **Login page:** create a username and password on first launch and log in each time the app is opened, with a **Keep me logged in on this device** option and a 🔒 log out button. This locks the app on the device only (see Login below).
 - **Alerts and alarms for due meds:** a bell button in the header turns on reminders before each med is due and a repeating alarm at the due time, with Given, Snooze 5 min and Dismiss actions, sound, vibration, background system notifications and a test alarm (see Alerts and alarms below).

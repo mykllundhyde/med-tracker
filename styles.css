@@ -287,8 +287,10 @@ button, input, select, textarea {
   color: var(--fg-on-emphasis);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .btn-primary:hover {
   background: var(--btn-primary-hover);
+}
 }
 
 .btn-primary:active {
@@ -301,9 +303,11 @@ button, input, select, textarea {
   color: var(--btn-fg);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .btn-light:hover,
 .btn-outline:hover {
   background: var(--btn-hover);
+}
 }
 
 .btn-danger {
@@ -312,9 +316,11 @@ button, input, select, textarea {
   border-color: var(--btn-border);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .btn-danger:hover {
   background: var(--danger-subtle);
   border-color: var(--danger-border);
+}
 }
 
 .full {
@@ -333,8 +339,10 @@ button, input, select, textarea {
   cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .icon-btn:hover {
   background: var(--btn-hover);
+}
 }
 
 .small-btn {
@@ -348,8 +356,10 @@ button, input, select, textarea {
   cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .small-btn:hover {
   background: var(--btn-hover);
+}
 }
 
 .text-btn {
@@ -361,8 +371,10 @@ button, input, select, textarea {
   cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .text-btn:hover {
   text-decoration: underline;
+}
 }
 
 .view {
@@ -609,9 +621,11 @@ hr {
   border-bottom: 0;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .suggest-item:hover,
 .suggest-item.active {
   background: var(--accent-subtle);
+}
 }
 
 .suggest-name {
@@ -870,9 +884,11 @@ hr {
   cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .close:hover {
   background: var(--btn-hover);
   color: var(--fg);
+}
 }
 
 dialog {
@@ -1086,8 +1102,10 @@ dialog form {
   cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .time-box:hover {
   background: var(--canvas-subtle);
+}
 }
 
 .time-box[aria-expanded="true"] {
@@ -1334,8 +1352,10 @@ dialog.nav-drawer {
   cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .nav-item:hover {
   background: var(--neutral-subtle);
+}
 }
 
 .nav-item:focus-visible {
@@ -1566,223 +1586,135 @@ body.locked .mobile-nav {
   }
 }
 
-/* ==========================================================================
-   Liquid glass layer
-   Frosted, translucent chrome over a soft ambient background. Med rows,
-   alarms and inputs stay (almost) solid so doses and times stay easy to read.
-   Delete this whole block to return to the flat GitHub look.
-   ========================================================================== */
 
-:root,
-:root[data-theme="light"] {
-  --glass-bg: rgba(255, 255, 255, 0.58);
-  --glass-strong: rgba(255, 255, 255, 0.82);
-  --glass-solid: rgba(255, 255, 255, 0.94);
-  --glass-sheen: rgba(255, 255, 255, 0.55);
-  --glass-edge: rgba(31, 35, 40, 0.1);
-  --glass-hi: rgba(255, 255, 255, 0.9);
-  --glass-btn: rgba(255, 255, 255, 0.6);
-  --glass-btn-hover: rgba(255, 255, 255, 0.88);
-  --glass-input: rgba(255, 255, 255, 0.8);
-  --glass-shadow: 0 8px 30px rgba(31, 35, 40, 0.1), 0 1px 2px rgba(31, 35, 40, 0.06);
-  --glass-blur: saturate(170%) blur(18px);
-  --glass-blur-strong: saturate(170%) blur(26px);
-  --toast-glass: rgba(36, 41, 47, 0.82);
-  --ambient-1: rgba(9, 105, 218, 0.2);
-  --ambient-2: rgba(31, 136, 61, 0.17);
-  --ambient-3: rgba(243, 154, 32, 0.14);
-  --overlay-modal: rgba(31, 35, 40, 0.3);
+/* =====================================================================
+   v2.0 refresh: beds-first workflow, native-feeling mobile shell
+   (touch, safe-area, press feedback and motion follow the emil skills)
+   ===================================================================== */
+:root{--ease-out:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1);--radius-lg:14px}
+html{-webkit-tap-highlight-color:transparent;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{min-height:100dvh;overscroll-behavior:none}
+button,[data-view],label.chk,.dose-chip{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+@media (pointer:coarse){input,select,textarea{font-size:16px}}
+.topbar{padding-top:max(14px,env(safe-area-inset-top));position:sticky;top:0;z-index:6;backdrop-filter:saturate(1.4) blur(10px);background:color-mix(in srgb,var(--header-bg) 88%,transparent)}
+.session-chip{display:inline-flex;align-items:center;gap:6px;max-width:150px;height:36px;padding:0 12px;border:1px solid var(--btn-border);border-radius:999px;background:var(--btn-bg);color:var(--btn-fg);font:500 13px var(--font-ui);cursor:pointer;white-space:nowrap}
+.session-chip span{overflow:hidden;text-overflow:ellipsis}
+.topbar .icon-btn{min-width:40px;min-height:40px;border-radius:12px}
+.topbar .icon-btn.active{color:var(--accent)}
+.top-actions{gap:6px}
+/* press feedback: fast, ease-out, transform only */
+.btn,.small-btn,.icon-btn,.bed-card,.dose-chip,.chk,.mobile-nav button,.tabs button,.session-chip{transition:transform 140ms var(--ease-out),background-color 140ms ease,border-color 140ms ease}
+.btn:active,.small-btn:active,.icon-btn:active,.bed-card:active,.dose-chip:active,.chk:active,.mobile-nav button:active,.session-chip:active{transform:scale(.97)}
+.btn,.small-btn{min-height:40px;border-radius:10px}
+/* desktop tabs */
+.tabs{display:flex;gap:4px;padding:8px max(20px,calc((100% - 1040px)/2)) 0;border-bottom:1px solid var(--border);background:var(--canvas-subtle);position:sticky;top:61px;z-index:5}
+.tabs button{border:0;background:transparent;color:var(--fg-muted);font:500 14px var(--font-ui);padding:10px 14px;border-bottom:2px solid transparent;cursor:pointer}
+.tabs button.active{color:var(--fg);border-bottom-color:var(--tab-underline);font-weight:600}
+.badge.pcount{margin-left:4px}
+/* tab switches are frequent: opacity only, very short */
+.view.active{animation:viewIn 120ms ease-out}
+@keyframes viewIn{from{opacity:.4}to{opacity:1}}
+/* bed grid + cards */
+.bed-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.bed-grid.empty{display:block}
+.bed-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:14px 14px 14px 18px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--canvas);color:var(--fg);font-family:var(--font-ui);cursor:pointer;position:relative;overflow:hidden;box-shadow:var(--shadow-soft)}
+.bed-card::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--border)}
+.bed-card.has-overdue::before{background:var(--danger)}
+.bed-name{font:600 18px var(--font-head,var(--font-ui))}
+.bed-meta{font-size:13px;color:var(--fg-muted)}
+.bed-chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--border)}
+.c-danger{background:var(--danger-subtle);color:var(--danger);border-color:var(--danger-border)}
+.c-pending{background:var(--attention-subtle);color:var(--attention);border-color:var(--attention-border)}
+.c-given{background:var(--success-subtle);color:var(--success);border-color:var(--success-border)}
+.c-doc{background:var(--accent-subtle);color:var(--accent);border-color:var(--accent-border)}
+.bed-next{font-size:13px;color:var(--fg-muted)}
+/* bed groups */
+.bed-group{margin-bottom:18px}
+.bed-group-head{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:600 15px var(--font-ui)}
+.bed-link{border:0;background:none;padding:0;color:var(--fg);font:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:4px}
+.count{font-size:12px;font-weight:600;color:var(--fg-muted);background:var(--neutral-subtle);border-radius:999px;padding:1px 8px}
+.bed-group .item-bed,.bed-group .item-slash{display:none}
+.bed-actions{display:flex;gap:8px;margin:0 0 14px}
+.back-btn{padding:0;margin-bottom:4px}
+/* per-dose chips: tap to mark Given */
+.dose-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.dose-chip{display:flex;flex-direction:column;min-width:84px;padding:8px 12px;border:1px solid var(--border);border-radius:12px;background:var(--canvas-subtle);cursor:pointer;font-size:14px;font-weight:600}
+.dose-chip input{position:absolute;opacity:0;pointer-events:none}
+.dose-chip small{font-weight:500;font-size:11px;color:var(--fg-muted)}
+.dose-chip.st-Given{background:var(--success-subtle);border-color:var(--success-border);color:var(--success)}
+.dose-chip.st-Cancelled,.dose-chip.st-Withheld,.dose-chip.st-Not-Given{opacity:.6}
+.dose-chip.late{background:var(--danger-subtle);border-color:var(--danger-border);color:var(--danger)}
+/* bigger Given control on due rows */
+.chk{min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:var(--canvas);align-items:center}
+.item{border-radius:12px}
+/* mobile shell */
+@media (max-width:650px){
+  .tabs{display:none}
+  .session-chip{display:inline-flex;max-width:112px}
+  
+  .bed-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .bed-name{font-size:16px}
+  .mobile-nav{backdrop-filter:blur(14px);background:color-mix(in srgb,var(--canvas-subtle) 90%,transparent);padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .mobile-nav button{min-height:48px;position:relative}
+  .mobile-nav .badge{position:absolute;top:2px;right:calc(50% - 22px);font-style:normal;font-size:10px;min-width:16px;padding:0 4px}
+  .mobile-nav .nav-new span{background:var(--btn-primary-bg);color:#fff;width:44px;height:44px;border-radius:50%;margin-top:-18px;box-shadow:var(--shadow-float);display:inline-flex;align-items:center;justify-content:center}
+  /* dialogs become bottom sheets */
+  dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:92dvh;padding:18px 18px max(18px,env(safe-area-inset-bottom))}
+  dialog[open]{animation:sheetIn 280ms var(--ease-drawer)}
+  dialog::backdrop{animation:fadeIn 200ms ease-out}
 }
+@keyframes sheetIn{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){dialog[open],dialog::backdrop,.view.active{animation:none}.btn,.bed-card,.dose-chip{transition:none}}
 
-:root[data-theme="dark"] {
-  --glass-bg: rgba(22, 27, 34, 0.55);
-  --glass-strong: rgba(22, 27, 34, 0.8);
-  --glass-solid: rgba(22, 27, 34, 0.94);
-  --glass-sheen: rgba(255, 255, 255, 0.07);
-  --glass-edge: rgba(240, 246, 252, 0.12);
-  --glass-hi: rgba(255, 255, 255, 0.1);
-  --glass-btn: rgba(255, 255, 255, 0.07);
-  --glass-btn-hover: rgba(255, 255, 255, 0.14);
-  --glass-input: rgba(13, 17, 23, 0.6);
-  --glass-shadow: 0 10px 34px rgba(1, 4, 9, 0.55), 0 1px 2px rgba(1, 4, 9, 0.4);
-  --toast-glass: rgba(22, 27, 34, 0.82);
-  --ambient-1: rgba(56, 139, 253, 0.18);
-  --ambient-2: rgba(46, 160, 67, 0.14);
-  --ambient-3: rgba(243, 154, 32, 0.08);
-  --overlay-modal: rgba(1, 4, 9, 0.62);
-}
 
-/* Something soft behind the glass to frost */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(55% 45% at 0% 0%, var(--ambient-1), transparent 70%),
-    radial-gradient(45% 40% at 100% 18%, var(--ambient-2), transparent 70%),
-    radial-gradient(60% 45% at 40% 105%, var(--ambient-3), transparent 70%);
-}
-
-/* Header and bottom bar */
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  background: linear-gradient(180deg, var(--glass-sheen), transparent 70%), var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  border-bottom: 1px solid var(--glass-edge);
-  box-shadow: inset 0 -1px 0 var(--glass-hi), 0 4px 20px rgba(31, 35, 40, 0.05);
-}
-
-.mobile-nav {
-  background: linear-gradient(0deg, var(--glass-sheen), transparent 70%), var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  border-top: 1px solid var(--glass-edge);
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 -6px 24px rgba(31, 35, 40, 0.06);
-}
-
-/* Panels */
-.card,
-.stat {
-  background: linear-gradient(135deg, var(--glass-sheen), transparent 55%), var(--glass-bg);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
-}
-
-.item {
-  background: var(--glass-strong);
-  border-color: var(--glass-edge);
-  box-shadow: inset 0 1px 0 var(--glass-hi);
-}
-
-.empty {
-  background: var(--glass-bg);
-}
-
-/* Buttons */
-.btn-light,
-.btn-outline,
-.icon-btn,
-.small-btn,
-.close {
-  background: var(--glass-btn);
-  border-color: var(--glass-edge);
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 2px rgba(31, 35, 40, 0.06);
-}
-
-.btn-light:hover,
-.btn-outline:hover,
-.icon-btn:hover,
-.small-btn:hover,
-.close:hover {
-  background: var(--glass-btn-hover);
-}
-
-.btn-primary,
-.btn-primary:hover,
-.btn-primary:active {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 55%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 6px rgba(31, 136, 61, 0.28);
-}
-
-input,
-select,
-textarea,
-.time-box,
-.time-wheel {
-  background: var(--glass-input);
-  border-color: var(--glass-edge);
-}
-
-/* Dialogs, drawer, gates */
-dialog {
-  background: linear-gradient(135deg, var(--glass-sheen), transparent 42%), var(--glass-strong);
-  -webkit-backdrop-filter: var(--glass-blur-strong);
-  backdrop-filter: var(--glass-blur-strong);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
-}
-
-dialog::backdrop {
-  background: var(--overlay-modal);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-
-#alarmDialog {
-  background: linear-gradient(135deg, var(--glass-sheen), transparent 42%), var(--glass-solid);
-}
-
-.session-gate-card {
-  background: linear-gradient(135deg, var(--glass-sheen), transparent 42%), var(--glass-strong);
-  -webkit-backdrop-filter: var(--glass-blur-strong);
-  backdrop-filter: var(--glass-blur-strong);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
-}
-
-.login-gate {
-  background: transparent;
-}
-
-.suggest {
-  background: var(--glass-solid);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  border-color: var(--glass-edge);
-}
-
-.suggest-head {
-  background: var(--glass-bg);
-}
-
-#toast {
-  background: var(--toast-glass);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  border-color: var(--glass-edge);
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
-}
-
-/* Fall back to the flat look when glass is unsupported or unwanted */
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :root,
-  :root[data-theme="light"],
-  :root[data-theme="dark"] {
-    --glass-bg: var(--canvas-subtle);
-    --glass-strong: var(--overlay-bg);
-    --glass-solid: var(--overlay-bg);
-    --glass-sheen: transparent;
-    --glass-btn: var(--btn-bg);
-    --glass-btn-hover: var(--btn-hover);
-    --glass-input: var(--canvas);
-    --glass-blur: none;
-    --glass-blur-strong: none;
-    --toast-glass: var(--toast-bg);
-  }
-  body::before {
-    display: none;
-  }
-  dialog::backdrop {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root,
-  :root[data-theme="light"],
-  :root[data-theme="dark"] {
-    --glass-bg: var(--canvas-subtle);
-    --glass-strong: var(--overlay-bg);
-    --glass-solid: var(--overlay-bg);
-    --glass-input: var(--canvas);
-    --glass-blur: none;
-    --glass-blur-strong: none;
-    --toast-glass: var(--toast-bg);
-  }
+/* =====================================================================
+   v2.1: login removed; design pass (frontend-design, apple-design,
+   choreograph, break-ui, mobile-native)
+   ===================================================================== */
+/* labels above headings are noise: drop them (alarm keeps its marker) */
+.eyebrow:not(.alarm-eyebrow){display:none}
+/* grouped lists instead of a pile of identical cards */
+.bed-group .stack{gap:0;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--canvas)}
+.bed-group .item{border:0;border-radius:0;background:transparent;box-shadow:none}
+.bed-group .item+.item{border-top:1px solid var(--border-muted)}
+.bed-group .item.is-overdue{background:var(--danger-subtle)}
+.bed-card{border-radius:18px;box-shadow:none}
+.item{box-shadow:none}
+/* due rows: time first, set in the display face */
+.due-item{align-items:center;gap:14px}
+.due-when{display:flex;flex-direction:column;min-width:76px}
+.due-when strong{font:600 26px/1 var(--font-head);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.due-when small{font:600 11px var(--font-ui);margin-left:3px;color:var(--fg-muted);letter-spacing:.02em}
+.due-when span{font-size:12px;color:var(--fg-muted);margin-top:4px}
+.due-when .overdue-text{color:var(--danger);font-weight:600}
+.vol{font-weight:600;color:var(--fg)}
+/* tab content is used constantly: no entrance at all */
+.view.active{animation:none}
+/* worst-case data: long bed and drug names, many doses */
+.item-main,.bed-card,.bed-group-head{min-width:0}
+.item-title,.bed-name,.section-head h2,.med-card .item-title{overflow-wrap:anywhere;hyphens:auto}
+.bed-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bed-link{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.bed-next{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.dose-chips{max-height:40dvh;overflow:auto;overscroll-behavior:contain}
+button,.icon-btn{-webkit-touch-callout:none}
+@media (max-width:650px){.due-when{min-width:68px}.due-when strong{font-size:23px}}
+.bed-group{min-width:0;max-width:100%}
+.bed-link{min-width:0;flex:0 1 auto}
+.dose-chip{position:relative}
+.dose-chip input{left:0;top:0;width:1px;height:1px}
+.due-when span{white-space:nowrap}
+.topbar h1{white-space:nowrap}
+@media (max-width:650px){
+  .topbar{gap:8px;padding-left:14px;padding-right:12px}
+  .topbar h1{font-size:17px}
+  .topbar .icon-btn{min-width:36px;min-height:36px;padding:0}
+  .top-actions{gap:4px}
+  .session-chip{max-width:92px;padding:0 10px;height:34px}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stat-clock{grid-column:1/-1;order:-1;padding:10px 14px}
+  .stat{padding:10px 12px}
+  .stat strong{font-size:22px}
 }
