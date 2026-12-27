@@ -268,7 +268,7 @@ button, input, select, textarea {
   font-weight: 600;
   cursor: pointer;
   font-size: 14px;
-  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  transition: background-color 0.12s var(--ease-out), border-color 0.12s var(--ease-out), color 0.12s var(--ease-out);
 }
 
 .btn:focus-visible,
@@ -951,7 +951,7 @@ dialog form {
   place-items: center;
   background: var(--canvas);
   color: var(--btn-primary-bg);
-  transition: opacity 0.42s ease, visibility 0.42s ease;
+  transition: opacity 0.42s var(--ease-out), visibility 0.42s var(--ease-out);
 }
 
 #splash.hide {
@@ -1186,7 +1186,7 @@ input.compact {
   color: var(--fg-subtle);
   cursor: pointer;
   user-select: none;
-  transition: color 0.12s ease, transform 0.12s ease;
+  transition: color 0.12s var(--ease-out), transform 0.12s var(--ease-out);
 }
 
 .wheel-item.selected {
@@ -1212,7 +1212,7 @@ input.compact {
   height: 6px;
   border-radius: 3px;
   background: var(--border);
-  transition: background-color 0.3s ease;
+  transition: background-color 0.3s var(--ease-out);
 }
 
 .progress-bars span.on {
@@ -1591,7 +1591,7 @@ body.locked .mobile-nav {
    v2.0 refresh: beds-first workflow, native-feeling mobile shell
    (touch, safe-area, press feedback and motion follow the emil skills)
    ===================================================================== */
-:root{--ease-out:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1);--radius-lg:14px}
+:root{--ease-out:cubic-bezier(0.16,1,0.3,1);--ease-drawer:cubic-bezier(0.16,1,0.3,1);--ease-soft:cubic-bezier(0.16,1,0.3,1);--radius-lg:14px}
 html{-webkit-tap-highlight-color:transparent;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 body{min-height:100dvh;overscroll-behavior:none}
 button,[data-view],label.chk,.dose-chip{touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -1603,7 +1603,7 @@ button,[data-view],label.chk,.dose-chip{touch-action:manipulation;-webkit-user-s
 .topbar .icon-btn.active{color:var(--accent)}
 .top-actions{gap:6px}
 /* press feedback: fast, ease-out, transform only */
-.btn,.small-btn,.icon-btn,.bed-card,.dose-chip,.chk,.mobile-nav button,.tabs button,.session-chip{transition:transform 140ms var(--ease-out),background-color 140ms ease,border-color 140ms ease}
+.btn,.small-btn,.icon-btn,.bed-card,.dose-chip,.chk,.mobile-nav button,.tabs button,.session-chip{transition:transform 140ms var(--ease-out),background-color 140ms var(--ease-out),border-color 140ms var(--ease-out)}
 .btn:active,.small-btn:active,.icon-btn:active,.bed-card:active,.dose-chip:active,.chk:active,.mobile-nav button:active,.session-chip:active{transform:scale(.97)}
 .btn,.small-btn{min-height:40px;border-radius:10px}
 /* desktop tabs */
@@ -1717,4 +1717,75 @@ button,.icon-btn{-webkit-touch-callout:none}
   .stat-clock{grid-column:1/-1;order:-1;padding:10px 14px}
   .stat{padding:10px 12px}
   .stat strong{font-size:22px}
+}
+
+
+/* =====================================================================
+   v2.2: scroll fix, tools row, calculator, walkthrough, confetti
+   ===================================================================== */
+#appScroll{display:contents}
+@media (max-width:650px){
+  html,body{height:100%;overflow:hidden;padding-bottom:0}
+  body{padding-bottom:0!important}
+  #appScroll{display:block;position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  .mobile-nav{transform:translateZ(0)}
+}
+.tools-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.tool-btn{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border:1px solid var(--border);border-radius:12px;background:var(--canvas);color:var(--fg);font:600 14px var(--font-ui);cursor:pointer;transition:transform 140ms var(--ease-out)}
+.tool-btn:active{transform:scale(.97)}
+.tool-btn span{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--accent-subtle);color:var(--accent);font-size:14px}
+.search{width:100%;margin:0 0 12px;min-height:44px;border-radius:12px}
+.tap-edit{cursor:pointer}
+/* calculator */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:12px;background:var(--neutral-subtle);margin-bottom:12px}
+.seg button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--fg-muted);font:600 14px var(--font-ui);cursor:pointer}
+.seg button.active{background:var(--canvas);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+#calcFields{display:grid;gap:10px}
+.calc-row{display:flex;gap:8px;align-items:center}.calc-row input{flex:1;min-width:0}.calc-row select{width:116px}
+.unit{min-width:116px;color:var(--fg-muted);padding-left:4px}
+.calc-out{margin-top:14px;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--canvas-subtle);color:var(--fg-muted);display:grid;gap:4px}
+.calc-out strong{font:600 28px/1.1 var(--font-head);color:var(--fg)}
+.calc-out span{font-size:13px}
+.calc-out.ok{border-color:var(--success-border);background:var(--success-subtle)}
+.calc-out.warn{border-color:var(--danger-border);background:var(--danger-subtle)}
+.calc-out em{font-style:normal;font-weight:600;color:var(--danger);font-size:13px}
+.calc-note{font-size:12px;margin:10px 0 0}
+/* walkthrough: a card above the bottom bar, ring on the target (no dimming layer) */
+.tour{position:fixed;z-index:60;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;padding:16px;border:1px solid var(--border);border-radius:18px;background:var(--canvas);box-shadow:var(--shadow-float);animation:sheetIn 260ms var(--ease-drawer)}
+.tour[hidden]{display:none}
+.tour-step{font-size:12px;color:var(--fg-muted);margin-bottom:4px}
+.tour h3{margin:0 0 6px;font:600 18px var(--font-head)}
+.tour p{margin:0 0 12px;color:var(--fg-muted);font-size:14px;line-height:1.45}
+.tour-actions{display:flex;align-items:center;gap:8px}
+.tour-dots{flex:1;display:flex;gap:4px;justify-content:center}
+.tour-dots i{width:6px;height:6px;border-radius:50%;background:var(--border)}.tour-dots i.on{background:var(--accent)}
+.tour-focus{outline:3px solid var(--accent)!important;outline-offset:3px;border-radius:12px}
+@media (min-width:651px){.tour{bottom:24px;left:auto;right:24px;margin:0}}
+/* confetti */
+#confetti{position:fixed;inset:0;width:100%;height:100%;z-index:90;pointer-events:none;image-rendering:pixelated;opacity:0}
+#confetti.on{opacity:1}
+
+
+/* =====================================================================
+   v2.3: soft, organic motion. One curve for everything; slides are 15px.
+   ===================================================================== */
+.reveal{opacity:0;transform:translateY(15px);transition:opacity 560ms var(--ease-soft) var(--rd,0ms),transform 640ms var(--ease-soft) var(--rd,0ms);will-change:opacity,transform}
+.reveal.in{opacity:1;transform:none;will-change:auto}
+.bed-card,.tool-btn,.stat,.due-panel,.item.tap-edit,.btn{transition:transform 280ms var(--ease-soft),box-shadow 320ms var(--ease-soft),background-color 200ms var(--ease-soft),border-color 200ms var(--ease-soft),opacity 560ms var(--ease-soft)}
+/* hover lift: mouse and trackpad only, so touch screens never get stuck states */
+@media (hover:hover) and (pointer:fine){
+  .bed-card:hover,.tool-btn:hover,.stat:hover,.item.tap-edit:hover{transform:translateY(-2px);box-shadow:0 12px 28px -14px rgba(31,35,40,.35),0 2px 6px rgba(31,35,40,.06)}
+  .bed-card:hover::before{width:6px}
+  .bed-card::before{transition:width 280ms var(--ease-soft),background-color 200ms var(--ease-soft)}
+}
+/* pressing always wins over hover */
+.bed-card:active,.tool-btn:active,.stat:active,.item.tap-edit:active{transform:scale(.98);box-shadow:none;transition-duration:120ms}
+/* ticking Given settles in softly */
+.chk,.dose-chip{transition:background-color 240ms var(--ease-soft),border-color 240ms var(--ease-soft),color 240ms var(--ease-soft),transform 160ms var(--ease-soft)}
+.chk:has(input:checked){background:var(--success-subtle);border-color:var(--success-border);color:var(--success)}
+@media (prefers-reduced-motion:reduce){
+  .reveal,.reveal.in{opacity:1;transform:none;transition:none}
+  .bed-card,.tool-btn,.stat,.due-panel,.item,.btn,.chk,.dose-chip,.bed-card::before{transition:none!important}
+  .bed-card:hover,.tool-btn:hover,.stat:hover,.item.tap-edit:hover,.bed-card:active,.tool-btn:active{transform:none;box-shadow:none}
+  .tour,dialog[open],dialog::backdrop{animation:none}
 }

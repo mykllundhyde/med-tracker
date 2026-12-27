@@ -2,7 +2,7 @@
 
 A mobile-first, personal-use ward medication schedule and administration tracker. It is a static site (plain HTML, CSS and JavaScript, no build step) that works offline as an installable PWA.
 
-**Current version:** 2.1.0 
+**Current version:** 2.3.0 
 
 ## Features
 
@@ -40,6 +40,20 @@ Data is stored in the browser's `localStorage` on the current device. It is not 
 This is not an official medication chart, prescribing system or clinical decision-support tool. The volume calculation is arithmetic only. Verify the prescribed dose, actual product concentration, reconstitution, dilution, route, infusion instructions and local policy independently before administration. The app does not determine whether a dose is clinically appropriate.
 
 ## New features
+
+### Version 2.3.0
+
+- **Soft motion:** every transition uses one curve, cubic-bezier(0.16, 1, 0.3, 1). Headings, the tools row, stat tiles and panels fade in and rise 15px the first time they scroll into view (an IntersectionObserver adds the class, nothing is wrapped or moved in the layout).
+- **Hover lift** (up 2px with a softer, wider shadow) on bed cards, tool buttons, stat tiles and library rows. Mouse and trackpad only, so touch screens never get stuck states.
+- A ticked Given control fills green softly. Everything respects reduced-motion: no reveal, no lift, no transitions.
+
+### Version 2.2.0
+
+- **Scroll fix:** on phones the page now scrolls inside its own container, so the bottom bar stays fixed (including when the browser toolbar shows or hides).
+- **First-time walkthrough:** a nine-step tour (session, beds, add meds, give, document, tools, alerts) that starts on first launch and can be replayed from Settings.
+- **Dose calculator:** standalone, opened from Home, the desktop tabs or Settings. Three modes: volume from dose and concentration, weight-based dose, and infusion rate with drops per minute. It shows its working, warns on unusual results, and never writes to your records.
+- **Drug library:** Drug library and Dose calculator buttons on Home. The library has search, and tapping any drug opens it for editing.
+- **Pixel confetti** and a toast when every dose in the session has been given.
 
 ### Version 2.1.0
 

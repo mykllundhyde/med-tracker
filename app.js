@@ -3,7 +3,7 @@
   const SEEDED_KEY='wardMedicationManager.seeded.v1';
   const LIB_NAME_KEY='wardMedicationManager.libraryName.v1';
   const DEFAULT_LIBRARY_NAME='nha-epu';
-  const APP_VERSION='2.1.0'; // change this every time you publish an update
+  const APP_VERSION='2.3.0'; // change this every time you publish an update
   const DEFAULT_DRUGS=[
     {id:'drug-phenytoin',name:'Phenytoin (IV infusion)',description:'250 mg in 5 mL ampoule',concentration:50,concUnit:'mg/mL',route:'IV',notes:'Dilute in 0.9% NaCl only; slow IV'},
     {id:'drug-ceftriaxone',name:'Ceftriaxone',description:'1 g reconstituted to 10 mL',concentration:100,concUnit:'mg/mL',route:'IV',notes:''},
@@ -92,7 +92,7 @@
   function show(view){if(view!=='beds')openBedId=null;renderBeds();$$('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));$$('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===view));window.scrollTo({top:0,behavior:'smooth'})}
   $$('[data-view]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.view==='beds')openBedId=null;b.closest('dialog')?.close();show(b.dataset.view)}));$$('[data-goto]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.goto)));
 
-  function render(){
+  function render(){setTimeout(checkAllDone,0);
     const s=active();
     $('#sessionChipName').textContent=s?.name||'Untitled';renderBeds();
     $('#librarySourceLabel').textContent=librarySourceName;
@@ -122,7 +122,8 @@
     $('#orderList').innerHTML=orders().length?byBed(orders(),o=>o.bedId,o=>{const b=bed(o.bedId);return `<div class="item"><div class="item-main"><div class="item-title">${bedTag(b)}<span>${escape(oName(o))} · ${escape(o.dose)} ${escape(o.unit)}</span></div><div class="item-sub">${escape(o.route||'Route not set')} · ${o.volume==null?'Volume unavailable':`${num(o.volume)} mL`} · ${escape(o.frequency||'')} · ${o.adminIds.length} administrations</div></div><div class="item-actions"><button class="small-btn" data-edit-order="${o.id}">Edit</button><button class="small-btn" data-delete-order="${o.id}">Delete</button></div></div>`}):'No meds yet.';
     // Library
     $('#drugList').className=db.drugs.length?'stack':'stack empty';
-    $('#drugList').innerHTML=db.drugs.length?db.drugs.map(d=>{const cu=d.concUnit||'mg/mL';return `<div class="item"><div class="item-main"><div class="item-title"><span>${escape(d.name)}</span></div><div class="item-sub">${escape(d.description||'No preparation description')} · ${num(d.concentration)} ${escape(cu)} ${d.route?'· '+escape(d.route):''}${d.notes?' · '+escape(d.notes):''}</div></div><div class="item-actions"><button class="small-btn" data-edit-drug="${d.id}">Edit</button><button class="small-btn" data-delete-drug="${d.id}">Delete</button></div></div>`}).join(''):'No products in the library.';
+    const dq=($('#drugSearch').value||'').trim().toLowerCase(),dl=db.drugs.filter(d=>!dq||(d.name+' '+(d.description||'')).toLowerCase().includes(dq));
+    $('#drugList').innerHTML=dl.length?dl.map(d=>{const cu=d.concUnit||'mg/mL';return `<div class="item tap-edit" data-edit-drug="${d.id}"><div class="item-main"><div class="item-title"><span>${escape(d.name)}</span></div><div class="item-sub">${escape(d.description||'No preparation description')} · ${num(d.concentration)} ${escape(cu)} ${d.route?'· '+escape(d.route):''}${d.notes?' · '+escape(d.notes):''}</div></div><div class="item-actions"><button class="small-btn" data-edit-drug="${d.id}">Edit</button><button class="small-btn" data-delete-drug="${d.id}">Delete</button></div></div>`}).join(''):(db.drugs.length?'No drugs match that search.':'No products in the library.');
     // Schedule
     const bf=$('#scheduleBed'),old=bf.value;
     bf.innerHTML='<option value="">All beds</option>'+beds().map(b=>`<option value="${b.id}">${escape(b.name)}</option>`).join('');bf.value=old;
@@ -200,7 +201,7 @@
   // Beds: open / add meds / rename / delete
   document.addEventListener('click',e=>{
     const t=e.target.closest('[data-open-bed],[data-back-beds],[data-add-to-bed],[data-rename-bed],[data-delete-bed]');if(!t)return;const d=t.dataset;
-    if(d.openBed){openBedId=d.openBed;show('beds');openBedId=d.openBed;renderBeds();window.scrollTo(0,0)}
+    if(d.openBed){openBedId=d.openBed;show('beds');openBedId=d.openBed;renderBeds();$('#appScroll').scrollTo(0,0)}
     else if(t.hasAttribute('data-back-beds')){openBedId=null;renderBeds()}
     else if(d.addToBed)openOrder(null,d.addToBed);
     else if(d.renameBed)openBedForm(d.renameBed);
@@ -212,6 +213,79 @@
     const dup=beds().find(b=>b.name.toLowerCase()===name.toLowerCase()&&b.id!==x.id.value);if(dup)return toast('That bed already exists');
     let b=bed(x.id.value);if(b)b.name=name;else{b={id:uid(),sessionId:db.activeSessionId,name,notes:''};db.beds.push(b);openBedId=b.id}
     save();dlg('bedDialog').close();toast(x.id.value?'Bed renamed':'Bed added')};
+
+  // ===== Dose calculator (standalone, never writes to records) =====
+  const MASS={mg:1,mcg:.001,g:1000},CONC={'mg/mL':1,'mcg/mL':.001,'g/mL':1000},PERKG={'mg/kg':1,'mcg/kg':.001};
+  const unitSel=(id,opts)=>`<select id="${id}"><option value="">Unit</option>${Object.keys(opts).map(k=>`<option>${k}</option>`).join('')}</select>`;
+  const fld=(label,id,extra='')=>`<label>${label}<div class="calc-row"><input id="${id}" type="number" inputmode="decimal" min="0" step="any" />${extra}</div></label>`;
+  const CALC={
+    vol:{html:()=>fld('Dose to give','cDose',unitSel('cDoseU',MASS))+fld('Concentration','cConc',unitSel('cConcU',CONC))+`<label>Fill from library<select id="cLib"><option value="">Choose a drug (optional)</option>${db.drugs.map(d=>`<option value="${d.id}">${escape(d.name)}</option>`).join('')}</select></label>`,
+      run:v=>{if(!(v.cDose>0&&v.cConc>0&&v.cDoseU&&v.cConcU))return;const mg=v.cDose*MASS[v.cDoseU],c=v.cConc*CONC[v.cConcU],ml=mg/c;return {main:`${num(round(ml,2))} mL`,work:`${num(v.cDose)} ${v.cDoseU} ÷ ${num(v.cConc)} ${v.cConcU} = ${num(round(ml,2))} mL`,warn:ml>50||ml<.1}}},
+    wt:{html:()=>fld('Weight','wKg','<span class="unit">kg</span>')+fld('Dose per kg','wDose',unitSel('wDoseU',PERKG))+fld('Concentration (optional)','wConc',unitSel('wConcU',CONC)),
+      run:v=>{if(!(v.wKg>0&&v.wDose>0&&v.wDoseU))return;const mg=v.wKg*v.wDose*PERKG[v.wDoseU],o={main:`${num(round(mg,3))} mg`,work:`${num(v.wKg)} kg × ${num(v.wDose)} ${v.wDoseU} = ${num(round(mg,3))} mg`,warn:v.wKg>200};
+        if(v.wConc>0&&v.wConcU){const ml=mg/(v.wConc*CONC[v.wConcU]);o.main+=`, ${num(round(ml,2))} mL`;o.work+=`; ÷ ${num(v.wConc)} ${v.wConcU} = ${num(round(ml,2))} mL`;o.warn=o.warn||ml>50||ml<.1}return o}},
+    rate:{html:()=>fld('Volume to infuse','rVol','<span class="unit">mL</span>')+fld('Over','rTime',unitSel('rTimeU',{h:1,min:1/60}))+`<label>Drop factor (optional)<select id="rDrop"><option value="">Skip</option><option>10</option><option>15</option><option>20</option><option>60</option></select></label>`,
+      run:v=>{if(!(v.rVol>0&&v.rTime>0&&v.rTimeU))return;const hrs=v.rTime*(v.rTimeU==='h'?1:1/60),r=v.rVol/hrs,o={main:`${num(round(r,1))} mL/h`,work:`${num(v.rVol)} mL ÷ ${num(v.rTime)} ${v.rTimeU} = ${num(round(r,1))} mL/h`,warn:r>500};
+        if(v.rDrop){const g=r*v.rDrop/60;o.main+=`, ${num(round(g,0))} drops/min`;o.work+=`; × ${v.rDrop} drops/mL ÷ 60 = ${num(round(g,0))} drops/min`}return o}}
+  };
+  const round=(n,d)=>Math.round(n*10**d)/10**d;
+  let calcMode='vol';
+  function calcRender(){$('#calcFields').innerHTML=CALC[calcMode].html();$$('#calcModes button').forEach(b=>b.classList.toggle('active',b.dataset.mode===calcMode));calcRun()}
+  function calcRun(){const v={};$$('#calcFields input,#calcFields select').forEach(e=>v[e.id]=e.type==='number'?parseFloat(e.value):e.value);
+    if(v.cLib){const d=drug(v.cLib);if(d){$('#cConc').value=d.concentration;$('#cConcU').value=d.concUnit||'mg/mL';v.cConc=+d.concentration;v.cConcU=d.concUnit||'mg/mL';$('#cLib').value=''}}
+    const r=CALC[calcMode].run(v),o=$('#calcOut');o.className='calc-out'+(r?(r.warn?' warn':' ok'):'');
+    o.innerHTML=r?`<strong>${escape(r.main)}</strong><span>${escape(r.work)}</span>${r.warn?'<em>Unusual amount. Re-check the dose, units and concentration.</em>':''}`:'Fill in every field to see the result.'}
+  $('#calcFields').addEventListener('input',calcRun);$('#calcFields').addEventListener('change',calcRun);
+  $('#calcModes').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b){calcMode=b.dataset.mode;calcRender()}});
+  document.addEventListener('click',e=>{if(e.target.closest('[data-open-calc]')){$$('dialog[open]').forEach(d=>d.close());calcRender();dlg('calcDialog').showModal()}});
+  dlg('calcDialog').addEventListener('click',e=>{if(e.target===dlg('calcDialog'))dlg('calcDialog').close()});
+
+  // ===== First-time walkthrough =====
+  const TOUR_KEY='medsTracker.tourDone.v1';
+  const vis=sel=>[...document.querySelectorAll(sel)].find(e=>e.offsetParent&&!e.closest('dialog'));
+  const STEPS=[
+    {t:'Welcome to Meds tracker',x:'A quick tour of how a shift works here: beds, meds, doses and signing off. It takes about a minute and you can replay it from Settings.'},
+    {t:'Your ward session',x:'A session is one ward round or shift. Tap here any time to switch, rename or start a new one. Everything below belongs to the active session.',s:'#sessionBtn'},
+    {t:'1. Add your beds',x:'Start in Beds. Make a card for each bed, then open a bed to see everything prescribed for that patient.',s:'[data-view=beds]',v:'beds'},
+    {t:'2. Add meds',x:'Tap Add, pick the bed, choose the drug (or a custom one), then set the dose and schedule. You see a preview of every dose time before you save.',s:'#bottomNewBtn,#newOrderBtn'},
+    {t:'3. Give and tick',x:'Home lists what is overdue or due in the next 2 hours, grouped by bed. Tick Given the moment you give a dose. Overdue doses turn red.',s:'#dueList',v:'overview'},
+    {t:'4. Document',x:'Given doses wait under Signed until you have documented them on the chart. Mark them there to close the loop.',s:'[data-view=pending]'},
+    {t:'Tools',x:'The dose calculator and the drug library live here. Tap any drug in the library to edit it, or search to find one fast.',s:'.tools-row',v:'overview'},
+    {t:'Alerts and backup',x:'Turn on alarms for due meds, and export a backup often. Records live only on this device.',s:'#backupBtn'},
+    {t:'All set',x:'When every dose in a session is given, you get a little celebration. Good luck on the ward.'}
+  ];
+  let tourI=0;
+  function tourShow(i){tourI=i;const s=STEPS[i];$$('.tour-focus').forEach(e=>e.classList.remove('tour-focus'));if(s.v)show(s.v);
+    const el=s.s&&vis(s.s);if(el){el.classList.add('tour-focus');el.scrollIntoView({block:'center',behavior:'auto'})}
+    $('#tourStep').textContent=`Step ${i+1} of ${STEPS.length}`;$('#tourTitle').textContent=s.t;$('#tourText').textContent=s.x;
+    $('#tourBack').style.visibility=i?'visible':'hidden';$('#tourNext').textContent=i===STEPS.length-1?'Done':'Next';
+    $('#tourDots').innerHTML=STEPS.map((_,k)=>`<i${k===i?' class="on"':''}></i>`).join('');$('#tour').hidden=false}
+  function tourEnd(){$('#tour').hidden=true;$$('.tour-focus').forEach(e=>e.classList.remove('tour-focus'));localStorage.setItem(TOUR_KEY,'1');show('overview')}
+  $('#tourNext').onclick=()=>tourI>=STEPS.length-1?tourEnd():tourShow(tourI+1);
+  $('#tourBack').onclick=()=>tourShow(Math.max(0,tourI-1));$('#tourSkip').onclick=tourEnd;
+  $('#replayTourBtn').onclick=()=>{dlg('backupDialog').close();tourShow(0)};
+  const shown=e=>!!e&&e.getClientRects().length>0;
+  if(!localStorage.getItem(TOUR_KEY)){const w=setInterval(()=>{if(!shown($('#sessionGate'))&&!shown($('#splash'))&&!document.querySelector('dialog[open]')){clearInterval(w);tourShow(0)}},700)}
+
+  // ===== Pixel confetti when every dose in the session is given =====
+  let wasAllDone=null;
+  function checkAllDone(){const live=admins().filter(a=>a.status!=='Cancelled'),done=live.length>0&&live.every(a=>a.status!=='Pending')&&live.some(a=>a.status==='Given');
+    if(wasAllDone!==null&&done&&!wasAllDone){toast('All meds given. Well done!');confetti()}wasAllDone=done}
+  function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const c=$('#confetti'),x=c.getContext('2d'),S=4,W=c.width=Math.ceil(innerWidth/S),H=c.height=Math.ceil(innerHeight/S);x.imageSmoothingEnabled=false;
+    const cols=['#f78166','#2da44e','#0969da','#d4a72c','#bf3989','#ffffff'];
+    const P=Array.from({length:150},()=>({x:Math.random()*W,y:-Math.random()*H*.6,vx:(Math.random()-.5)*.5,vy:.5+Math.random()*1.1,s:1+Math.floor(Math.random()*2),c:cols[Math.floor(Math.random()*cols.length)],p:Math.random()*6}));
+    c.classList.add('on');const t0=performance.now();
+    (function f(t){const k=t-t0;x.clearRect(0,0,W,H);P.forEach(q=>{q.p+=.06;q.x+=q.vx+Math.sin(q.p)*.25;q.y+=q.vy;x.globalAlpha=k>2600?Math.max(0,1-(k-2600)/900):1;x.fillStyle=q.c;x.fillRect(Math.round(q.x),Math.round(q.y),q.s,q.s)});
+      if(k<3500)requestAnimationFrame(f);else{c.classList.remove('on');x.clearRect(0,0,W,H)}})(t0)}
+
+  // ===== Scroll reveal: fade and rise 15px, once per element =====
+  (function(){
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
+    const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:0,rootMargin:'0px 0px -6% 0px'});
+    document.querySelectorAll('.view>.section-head,.tools-row .tool-btn,.stats .stat,.due-panel,#view-overview .notice,#view-library .notice,.library-actions').forEach(el=>{
+      const i=Math.min([...el.parentElement.children].indexOf(el),3);el.classList.add('reveal');el.style.setProperty('--rd',i*60+'ms');io.observe(el)});
+  })();
   // Post-splash session chooser screen
   const gateEl=$('#sessionGate');
   function renderSessionGate(){
@@ -258,7 +332,7 @@
   $('#skipSessionBtn').onclick=()=>{startUntitledSession();dlg('sessionDialog').close()};
 
   // Drug library (nha-epu default + custom JSON upload)
-  $('#addDrugBtn').onclick=()=>openDrug();
+  $('#addDrugBtn').onclick=()=>openDrug();$('#drugSearch').oninput=()=>render();
   // Library import/export: a simple spreadsheet (.csv) is the main format; older JSON files still load
   const LIB_HEAD=['Name','Concentration','Unit','Description','Route','Notes'];
   const csvEsc=v=>{const t=String(v??'');return /[",;\r\n]/.test(t)?`"${t.replace(/"/g,'""')}"`:t};
