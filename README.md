@@ -2,7 +2,7 @@
 
 A mobile-first, personal-use ward medication schedule and administration tracker. It is a static site (plain HTML, CSS and JavaScript, no build step) that works offline as an installable PWA.
 
-**Current version:** 2.3.0 
+**Current version:** 2.4.1 
 
 ## Features
 
@@ -40,6 +40,16 @@ Data is stored in the browser's `localStorage` on the current device. It is not 
 This is not an official medication chart, prescribing system or clinical decision-support tool. The volume calculation is arithmetic only. Verify the prescribed dose, actual product concentration, reconstitution, dilution, route, infusion instructions and local policy independently before administration. The app does not determine whether a dose is clinically appropriate.
 
 ## New features
+
+### Version 2.4.1
+
+- Built-in NHA library: Caffeine citrate is now 20 mg/mL, and the four Artesunate products are removed. Devices that already hold the built-in library are updated automatically on load. Existing orders keep their drug name, and custom uploaded libraries are left alone.
+
+### Version 2.4.0
+
+- **Tools:** the dose calculator and drug library are no longer on Home or in the tabs. Open them from the wrench button (renamed from Settings), which also holds backup, restore and the walkthrough replay.
+- **Central Add button:** opens a chooser listing your beds (tap one to add meds to it) plus a New bed button that opens the same form as the one on the Beds tab.
+- **Congratulations:** a "Congratulations!" card fades in with the confetti and fades out with it.
 
 ### Version 2.3.0
 

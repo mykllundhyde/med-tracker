@@ -1789,3 +1789,20 @@ button,.icon-btn{-webkit-touch-callout:none}
   .bed-card:hover,.tool-btn:hover,.stat:hover,.item.tap-edit:hover,.bed-card:active,.tool-btn:active{transform:none;box-shadow:none}
   .tour,dialog[open],dialog::backdrop{animation:none}
 }
+
+
+/* v2.4: Tools dialog, add chooser, congratulations */
+.tool-list{display:grid;gap:8px;margin:0 0 14px}
+.tool-list .tool-btn{width:100%}
+.choice-list{display:grid;gap:8px;max-height:46dvh;overflow:auto;margin:0 0 12px;overscroll-behavior:contain}
+.choice{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 16px;border:1px solid var(--border);border-radius:14px;background:var(--canvas);color:var(--fg);font:600 15px var(--font-ui);text-align:left;cursor:pointer;transition:transform 160ms var(--ease-soft),background-color 200ms var(--ease-soft)}
+.choice span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.choice small{font-weight:500;color:var(--fg-muted);flex:none}
+.choice:active{transform:scale(.98)}
+@media (hover:hover) and (pointer:fine){.choice:hover{background:var(--canvas-subtle)}}
+#cheer{position:fixed;inset:0;z-index:95;display:grid;place-items:center;pointer-events:none;opacity:0;transform:translateY(15px) scale(.98);transition:opacity 500ms var(--ease-soft),transform 700ms var(--ease-soft)}
+#cheer.on{opacity:1;transform:none}
+#cheer>div{display:grid;gap:4px;text-align:center;padding:20px 30px;border-radius:22px;background:color-mix(in srgb,var(--canvas) 88%,transparent);backdrop-filter:blur(10px);box-shadow:var(--shadow-float);border:1px solid var(--border)}
+#cheer strong{font:600 30px/1.1 var(--font-head);color:var(--success);letter-spacing:-.02em}
+#cheer span{font-size:14px;color:var(--fg-muted)}
+@media (prefers-reduced-motion:reduce){#cheer{transform:none;transition:opacity 200ms linear}}

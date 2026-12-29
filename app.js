@@ -3,7 +3,7 @@
   const SEEDED_KEY='wardMedicationManager.seeded.v1';
   const LIB_NAME_KEY='wardMedicationManager.libraryName.v1';
   const DEFAULT_LIBRARY_NAME='nha-epu';
-  const APP_VERSION='2.3.0'; // change this every time you publish an update
+  const APP_VERSION='2.4.1'; // change this every time you publish an update
   const DEFAULT_DRUGS=[
     {id:'drug-phenytoin',name:'Phenytoin (IV infusion)',description:'250 mg in 5 mL ampoule',concentration:50,concUnit:'mg/mL',route:'IV',notes:'Dilute in 0.9% NaCl only; slow IV'},
     {id:'drug-ceftriaxone',name:'Ceftriaxone',description:'1 g reconstituted to 10 mL',concentration:100,concUnit:'mg/mL',route:'IV',notes:''},
@@ -28,11 +28,7 @@
     {id:'drug-cefotaxime',name:'Cefotaxime',description:'1 g reconstituted to 10 mL',concentration:100,concUnit:'mg/mL',route:'IV',notes:''},
     {id:'drug-mannitol-10',name:'Mannitol 10% (IV infusion)',description:'10 g in 100 mL (10%)',concentration:100,concUnit:'mg/mL',route:'IV infusion',notes:''},
     {id:'drug-mannitol-20',name:'Mannitol 20% (IV infusion)',description:'20 g in 100 mL (20%)',concentration:200,concUnit:'mg/mL',route:'IV infusion',notes:''},
-    {id:'drug-caffeine-citrate',name:'Caffeine citrate',description:'20 mg in 5 mL',concentration:4,concUnit:'mg/mL',route:'IV',notes:''},
-    {id:'drug-artesunate-30',name:'Artesunate 30 mg',description:'30 mg in 6 mL (5 mL NaCl + 1 mL NaHCO₃)',concentration:5,concUnit:'mg/mL',route:'IV',notes:'30 mg vial preparation'},
-    {id:'drug-artesunate-60',name:'Artesunate 60 mg',description:'60 mg vial reconstituted & diluted to 5 mg/mL',concentration:5,concUnit:'mg/mL',route:'IV',notes:'60 mg vial; verify dilution per label'},
-    {id:'drug-artesunate-80',name:'Artesunate 80 mg',description:'80 mg vial reconstituted & diluted to 5 mg/mL',concentration:5,concUnit:'mg/mL',route:'IV',notes:'80 mg vial; verify dilution per label'},
-    {id:'drug-artesunate-120',name:'Artesunate 120 mg',description:'120 mg vial reconstituted & diluted to 5 mg/mL',concentration:5,concUnit:'mg/mL',route:'IV',notes:'120 mg vial; verify dilution per label'},
+    {id:'drug-caffeine-citrate',name:'Caffeine citrate',description:'20 mg/mL',concentration:20,concUnit:'mg/mL',route:'IV',notes:''},
     {id:'drug-diazepam',name:'Diazepam',description:'10 mg in 2 mL ampoule',concentration:5,concUnit:'mg/mL',route:'IV',notes:''}
   ];
   const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -60,6 +56,11 @@
       for(const [id,from,to] of [['drug-phenytoin','Phenytoin','Phenytoin (IV infusion)'],['drug-iv-pcm','IV PCM','IV Paracetamol']]){
         const d=data.drugs.find(x=>x.id===id&&x.name===from);if(d){d.name=to;renamed=true}
       }
+    }
+    if(Array.isArray(data.drugs)&&librarySourceName===DEFAULT_LIBRARY_NAME){
+      const cc=data.drugs.find(x=>x.id==='drug-caffeine-citrate');
+      if(cc&&Number(cc.concentration)===4){cc.concentration=20;cc.description='20 mg/mL';renamed=true}
+      const n=data.drugs.length;data.drugs=data.drugs.filter(x=>!/^drug-artesunate-/.test(x.id));if(data.drugs.length!==n)renamed=true;
     }
     if(renamed){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
     return data;
@@ -247,11 +248,10 @@
     {t:'Welcome to Meds tracker',x:'A quick tour of how a shift works here: beds, meds, doses and signing off. It takes about a minute and you can replay it from Settings.'},
     {t:'Your ward session',x:'A session is one ward round or shift. Tap here any time to switch, rename or start a new one. Everything below belongs to the active session.',s:'#sessionBtn'},
     {t:'1. Add your beds',x:'Start in Beds. Make a card for each bed, then open a bed to see everything prescribed for that patient.',s:'[data-view=beds]',v:'beds'},
-    {t:'2. Add meds',x:'Tap Add, pick the bed, choose the drug (or a custom one), then set the dose and schedule. You see a preview of every dose time before you save.',s:'#bottomNewBtn,#newOrderBtn'},
+    {t:'2. Add meds',x:'Tap Add, choose a bed (or start a new one), pick the drug, then set the dose and schedule. You see a preview of every dose time before you save.',s:'#bottomNewBtn,#newOrderBtn'},
     {t:'3. Give and tick',x:'Home lists what is overdue or due in the next 2 hours, grouped by bed. Tick Given the moment you give a dose. Overdue doses turn red.',s:'#dueList',v:'overview'},
     {t:'4. Document',x:'Given doses wait under Signed until you have documented them on the chart. Mark them there to close the loop.',s:'[data-view=pending]'},
-    {t:'Tools',x:'The dose calculator and the drug library live here. Tap any drug in the library to edit it, or search to find one fast.',s:'.tools-row',v:'overview'},
-    {t:'Alerts and backup',x:'Turn on alarms for due meds, and export a backup often. Records live only on this device.',s:'#backupBtn'},
+    {t:'Tools',x:'The wrench opens the dose calculator, the drug library (tap any drug to edit it), backup and restore, and this walkthrough. Turn on alarms for due meds with the bell, and export a backup often because records live only on this device.',s:'#backupBtn'},
     {t:'All set',x:'When every dose in a session is given, you get a little celebration. Good luck on the ward.'}
   ];
   let tourI=0;
@@ -270,7 +270,8 @@
   // ===== Pixel confetti when every dose in the session is given =====
   let wasAllDone=null;
   function checkAllDone(){const live=admins().filter(a=>a.status!=='Cancelled'),done=live.length>0&&live.every(a=>a.status!=='Pending')&&live.some(a=>a.status==='Given');
-    if(wasAllDone!==null&&done&&!wasAllDone){toast('All meds given. Well done!');confetti()}wasAllDone=done}
+    if(wasAllDone!==null&&done&&!wasAllDone){cheer();confetti()}wasAllDone=done}
+  function cheer(){const c=$('#cheer');c.classList.add('on');clearTimeout(cheer.t);cheer.t=setTimeout(()=>c.classList.remove('on'),3000)}
   function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     const c=$('#confetti'),x=c.getContext('2d'),S=4,W=c.width=Math.ceil(innerWidth/S),H=c.height=Math.ceil(innerHeight/S);x.imageSmoothingEnabled=false;
     const cols=['#f78166','#2da44e','#0969da','#d4a72c','#bf3989','#ffffff'];
@@ -283,9 +284,21 @@
   (function(){
     if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
     const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:0,rootMargin:'0px 0px -6% 0px'});
-    document.querySelectorAll('.view>.section-head,.tools-row .tool-btn,.stats .stat,.due-panel,#view-overview .notice,#view-library .notice,.library-actions').forEach(el=>{
+    document.querySelectorAll('.view>.section-head,.stats .stat,.due-panel,#view-overview .notice,#view-library .notice,.library-actions').forEach(el=>{
       const i=Math.min([...el.parentElement.children].indexOf(el),3);el.classList.add('reveal');el.style.setProperty('--rd',i*60+'ms');io.observe(el)});
   })();
+
+  // Central Add: pick an existing bed, or jump to the same New bed form as the Beds tab
+  function openAddChoice(){
+    if(!active())return toast('Create a ward session first');
+    const bs=beds().slice().sort((a,b)=>natCmp(a.name,b.name));
+    $('#addBedList').innerHTML=bs.map(b=>{const n=orders().filter(o=>o.bedId===b.id).length;return `<button class="choice" data-pick-bed="${b.id}" type="button"><span>${escape(b.name)}</span><small>${n} med${n===1?'':'s'}</small></button>`}).join('');
+    $('#addChoiceHint').textContent=bs.length?'Choose a bed to add meds to, or start a new one.':'No beds yet. Start by adding one.';
+    dlg('addChoiceDialog').showModal();
+  }
+  $('#addBedList').addEventListener('click',e=>{const b=e.target.closest('[data-pick-bed]');if(!b)return;dlg('addChoiceDialog').close();openOrder(null,b.dataset.pickBed)});
+  $('#addNewBedBtn').onclick=()=>{dlg('addChoiceDialog').close();openBedForm()};
+  dlg('addChoiceDialog').addEventListener('click',e=>{if(e.target===dlg('addChoiceDialog'))dlg('addChoiceDialog').close()});
   // Post-splash session chooser screen
   const gateEl=$('#sessionGate');
   function renderSessionGate(){
@@ -511,7 +524,7 @@
   document.addEventListener('pointerdown',e=>{if(!$('#timeWheelPanel').hidden&&!e.target.closest('.time-wheel-field'))setTimePanel(false)});
 
   // Orders: step 1 = bed, step 2 = medication + schedule
-  ['newOrderBtn','scheduleAddBtn','ordersAddBtn','bottomNewBtn'].forEach(id=>$('#'+id).onclick=()=>openOrder());
+  ['newOrderBtn','scheduleAddBtn','ordersAddBtn','bottomNewBtn'].forEach(id=>$('#'+id).onclick=()=>openAddChoice());
   const F=()=>$('#orderForm').elements;
   function setStep(n){setTimePanel(false);$('#stepBed').hidden=n!==1;$('#stepMed').hidden=n!==2;if(n===2){$('#bedChosen').textContent='Bed: '+(chosen.newName||bed(chosen.bedId)?.name||'—');setOrderTimeWheel(F().sTime.value||'08:00 AM');updateSched()}}
   function deriveSched(o){
